@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS direct_messages (
   is_read INTEGER NOT NULL DEFAULT 0,
   message_type TEXT NOT NULL DEFAULT 'text',
   audio_id INTEGER,
+  reply_to INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
   FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
