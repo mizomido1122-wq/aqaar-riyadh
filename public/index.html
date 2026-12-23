@@ -611,16 +611,6 @@
     pc.onicecandidate=event=>{
       if(event.candidate&&state.call){sendCallSignal('ice',event.candidate.toJSON()).catch(()=>{});}
     };
-    pc.onnegotiationneeded=async()=>{
-      const activeCall=state.call;if(!activeCall||pc.signalingState==='closed')return;
-      try{
-        activeCall.makingOffer=true;
-        if(pc.signalingState!=='stable')return;
-        await pc.setLocalDescription();
-        await sendCallSignal(pc.localDescription.type,pc.localDescription.toJSON());
-      }catch(e){if(state.call)toast('تعذر تحديث اتصال المكالمة: '+e.message);}
-      finally{if(state.call===activeCall)activeCall.makingOffer=false;}
-    };
     pc.ontrack=event=>{
       const remote=$('#remoteCallAudio'),video=$('#remoteCallVideo');
       const incomingTrack=event.track;
@@ -661,6 +651,9 @@
       state.callLastSignal=0;
       setCallOverlay(state.call.name,'يرن هاتف اللاعب، ننتظر الرد...','ringing');
       await setupCallPeer();
+      const initialOffer=await state.callPc.createOffer();
+      await state.callPc.setLocalDescription(initialOffer);
+      await sendCallSignal('offer',state.callPc.localDescription.toJSON());
       if(state.call)state.call.startedAt=Date.now();
     }catch(e){
       if(state.call){await endVoiceCall(true);}else{if(state.callLocalStream)state.callLocalStream.getTracks().forEach(t=>t.stop());state.callLocalStream=null;}
@@ -744,10 +737,13 @@
         call.phase='active';setCallOverlay(call.name,'تم الرد. جارٍ توصيل الصوت...','active');
       }
       for(const sig of d.signals||[]){
-        state.callLastSignal=Math.max(state.callLastSignal,Number(sig.id)||0);
         await handleCallSignal(sig);
+        state.callLastSignal=Math.max(state.callLastSignal,Number(sig.id)||0);
       }
-    }catch(e){if(state.call&&e.message.includes('المكالمة غير نشطة'))clearCallLocal();}
+    }catch(e){
+      if(state.call&&e.message.includes('المكالمة غير نشطة'))clearCallLocal();
+      else if(state.call)$('#voiceCallStatus').textContent='تعذر إكمال الاتصال: '+(e.message||'خطأ في الإشارة');
+    }
     finally{state.callPolling=false;}
   }
   async function pollIncomingCalls(){
@@ -760,12 +756,28 @@
       setCallOverlay(state.call.name,'يتصل بك الآن. يمكنك قبول المكالمة أو رفضها.','incoming');
     }catch(_){}
   }
+  async function renegotiateCall(){
+    const call=state.call,pc=state.callPc;
+    if(!call||!pc)throw new Error('المكالمة غير جاهزة.');
+    const started=Date.now();
+    while(pc.signalingState!=='stable'&&Date.now()-started<8000){
+      await new Promise(resolve=>setTimeout(resolve,150));
+    }
+    if(pc.signalingState!=='stable')throw new Error('انتظر حتى يكتمل اتصال الطرف الآخر ثم حاول مشاركة الشاشة.');
+    try{
+      call.makingOffer=true;
+      const offer=await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await sendCallSignal('offer',pc.localDescription.toJSON());
+    }finally{if(state.call===call)call.makingOffer=false;}
+  }
   async function stopScreenShare(){
     const call=state.call;if(!call?.screenStream)return;
     const stream=call.screenStream,sender=call.screenSender;
     call.screenStream=null;call.screenSender=null;
     stream.getTracks().forEach(track=>{track.onended=null;track.stop();});
     if(sender&&state.callPc){try{state.callPc.removeTrack(sender);}catch(_){}}
+    try{await renegotiateCall();}catch(e){toast(e.message);}
     setCallOverlay(call.name,'تم إيقاف مشاركة الشاشة.','active');
   }
   async function toggleScreenShare(){
@@ -777,6 +789,7 @@
       const track=stream.getVideoTracks()[0];if(!track){stream.getTracks().forEach(t=>t.stop());toast('لم يتم اختيار شاشة للمشاركة.');return;}
       call.screenStream=stream;
       call.screenSender=state.callPc.addTrack(track,stream);
+      await renegotiateCall();
       track.onended=()=>{if(state.call?.screenStream)stopScreenShare();};
       setCallOverlay(call.name,'أنت تشارك شاشتك الآن. اضغط إيقاف المشاركة لإنهائها.','active');
       toast('بدأت مشاركة الشاشة.');
