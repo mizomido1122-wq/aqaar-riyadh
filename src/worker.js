@@ -1,6 +1,8 @@
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
+// SHA-256 digest of the high-entropy admin key. The raw key is never stored in source.
+const ADMIN_PANEL_KEY_SHA256 = 'KjR1onoeSSJmX053EW5a-qONUSnzYV2r_sJL07ixXPQ';
 let chatSchemaReady = false;
 let purchaseSchemaReady = false;
 
@@ -183,12 +185,13 @@ async function requireUser(request, env) {
 async function requireAdmin(request, env) {
   const auth = await requireUser(request, env);
   if (auth.error) return auth;
-  // The admin panel is unlocked by a high-entropy Cloudflare Secret.
-  // A normal signed-in site account is still required for every admin request.
-  const expectedKey = String(env.ADMIN_PANEL_KEY || '');
+  // Verify the supplied high-entropy key against a one-way digest.
+  // This removes the need to configure an additional Cloudflare variable.
   const suppliedKey = request.headers.get('X-Admin-Key') || '';
-  if (!expectedKey) return { error: json({ error: 'رمز الإدارة غير مضبوط. أضف ADMIN_PANEL_KEY كـ Secret في إعدادات Cloudflare Worker.' }, 503) };
-  if (!constantTimeEqual(suppliedKey, expectedKey)) return { error: json({ error: 'رمز لوحة الإدارة غير صحيح.' }, 403) };
+  const suppliedHash = await sha256(suppliedKey);
+  if (!constantTimeEqual(suppliedHash, ADMIN_PANEL_KEY_SHA256)) {
+    return { error: json({ error: 'رمز لوحة الإدارة غير صحيح.' }, 403) };
+  }
   return auth;
 }
 function cleanText(value, max = 500) {
