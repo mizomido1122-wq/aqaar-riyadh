@@ -9,6 +9,17 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+
+CREATE TABLE IF NOT EXISTS property_images (
+  photo_key TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  image_data BLOB NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(owner_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_property_images_owner ON property_images(owner_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   roblox_id TEXT NOT NULL,
