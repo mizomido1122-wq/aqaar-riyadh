@@ -169,6 +169,44 @@
   ::-webkit-scrollbar-thumb{background:linear-gradient(#8d7546,#385b45);border:3px solid #09140f;border-radius:20px}
   .sound-toggle:focus-visible{outline:2px solid rgba(238,207,142,.82);outline-offset:3px}
 
+  .chat-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;padding:0;overflow:hidden;min-height:610px}
+  .chat-sidebar{padding:18px;border-left:1px solid var(--line);background:rgba(7,18,13,.38);display:flex;flex-direction:column;min-height:610px}
+  .chat-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 12px;font-size:12px}
+  .chat-section-title .muted{font-size:10px}
+  .chat-contact-list{display:grid;gap:6px;max-height:210px;overflow:auto}
+  .chat-contact{width:100%;display:flex;align-items:center;gap:10px;text-align:right;padding:9px;border:1px solid transparent;background:transparent;color:var(--white);border-radius:13px;transition:.2s}
+  .chat-contact:hover,.chat-contact.active{background:rgba(234,203,131,.09);border-color:var(--line)}
+  .chat-contact img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#284238;flex:none}
+  .chat-contact-copy{min-width:0;flex:1;display:grid;gap:3px}
+  .chat-contact-copy b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat-contact-copy small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat-unread{background:var(--gold);color:#17261e;border-radius:30px;min-width:20px;padding:2px 6px;text-align:center;font-size:10px;font-weight:800}
+  .chat-search-title{margin-top:20px}
+  .chat-search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#0b1a14;color:var(--white);outline:none;font-size:11px}
+  .chat-search:focus{border-color:var(--gold)}
+  .chat-search-results{max-height:190px;margin-top:8px}
+  .chat-hint{font-size:10px;color:var(--muted);padding:12px 6px;line-height:1.8}
+  .chat-main{display:flex;flex-direction:column;min-width:0;min-height:610px}
+  .chat-header{display:flex;align-items:center;gap:12px;min-height:76px;padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.015)}
+  .chat-header img,.chat-placeholder-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#1b392c;display:grid;place-items:center;color:var(--gold);font-size:20px}
+  .chat-header b{display:block;font-size:13px}
+  .chat-header small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+  .chat-messages{flex:1;min-height:430px;max-height:600px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:radial-gradient(ellipse at 50% 0,rgba(77,118,89,.08),transparent 55%)}
+  .chat-welcome{margin:auto;text-align:center;max-width:280px;color:var(--muted);font-size:11px;line-height:1.9}
+  .chat-welcome span{display:block;color:var(--gold);font-size:28px;margin-bottom:10px}
+  .chat-welcome b{color:var(--white);font-size:15px}
+  .chat-bubble{max-width:min(78%,520px);padding:11px 14px;border-radius:16px;background:#183328;border:1px solid rgba(170,205,177,.12);align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px;line-height:1.8}
+  .chat-bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#5a4a2b,#3d3c29);border-color:rgba(234,203,131,.2)}
+  .chat-bubble time{display:block;color:#afc0b5;font-size:9px;margin-top:5px;opacity:.8}
+  .chat-compose{display:flex;align-items:flex-end;gap:10px;padding:14px;border-top:1px solid var(--line);background:#0d1d16}
+  .chat-compose textarea{resize:vertical;min-height:44px;max-height:110px;flex:1;min-width:0;background:#14271e;border:1px solid var(--line);border-radius:13px;padding:11px;color:var(--white);font-size:12px;outline:none}
+  .chat-compose textarea:focus{border-color:var(--gold)}
+  .chat-compose button{min-width:94px;height:44px}
+  .chat-compose button:disabled,.chat-compose textarea:disabled{opacity:.45;cursor:not-allowed}
+  .admin-unlock{max-width:520px;margin:18px auto;text-align:right}
+  .admin-unlock input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0b1a14;color:var(--white);margin:10px 0}
+  .admin-log-table{min-width:650px}
+  @media(max-width:760px){.chat-layout{grid-template-columns:1fr}.chat-sidebar{min-height:auto;border-left:0;border-bottom:1px solid var(--line)}.chat-contact-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:170px}.chat-main{min-height:520px}.chat-messages{min-height:330px}.chat-bubble{max-width:88%}.mobile-nav button{min-width:0;flex:1;font-size:8px;padding:5px 1px}.mobile-nav button span{font-size:16px}}
   </style>
 </head>
 <body>
@@ -178,7 +216,7 @@
     <span><span class="brand-name">عقار الرياض</span><span class="brand-sub">سوق العقارات داخل روبلوكس</span></span>
   </a>
   <nav class="navlinks" aria-label="التنقل">
-    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button>
+    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button>
   </nav>
   <div class="nav-actions"><span id="walletMini" class="wallet-mini hidden">◈ <b id="miniBalance">0</b> ريال عقار</span><button id="loginBtn" class="btn btn-gold btn-small" data-login>دخول</button><div id="userMini" class="user-mini hidden"><img id="miniAvatar" class="avatar" src="" alt="صورة اللاعب"><span class="user-name" id="miniName"></span></div><button id="bellBtn" class="icon-btn hidden" data-page="notifications" aria-label="الإشعارات">♧</button><button id="soundToggle" class="sound-toggle" type="button" aria-label="كتم أصوات الموقع" aria-pressed="true" title="صوت الموقع يعمل">♫</button><button class="icon-btn mobile-menu" data-page="market">☰</button></div>
 </div></header>
@@ -195,6 +233,28 @@
 
   <section id="view-add" class="view"><div class="page-heading"><span class="section-kicker">أضف إعلانك</span><h1>اعرض عقارك للبيع</h1><p>ارفع صورة واضحة للبيت وأدخل التفاصيل. الإعلان ينتظر موافقة الإدارة قبل ظهوره في السوق.</p></div><div class="panel"><form id="listingForm"><div class="form-grid"><div class="field"><label for="listingTitle">اسم العقار *</label><input id="listingTitle" required maxlength="70" placeholder="مثال: فيلا الرياض الفاخرة"></div><div class="field"><label for="listingType">نوع العقار *</label><select id="listingType" required><option value="">اختر النوع</option><option>فيلا</option><option>شقة</option><option>أرض</option><option>استراحة</option></select></div><div class="field"><label for="listingDistrict">الحي *</label><input id="listingDistrict" required maxlength="60" placeholder="مثال: النرجس"></div><div class="field"><label for="listingPrice">السعر بعملة الموقع *</label><input id="listingPrice" required type="number" min="1" max="50000000" placeholder="250000"></div><div class="field"><label for="listingArea">المساحة (اختياري)</label><input id="listingArea" type="number" min="0" max="100000" placeholder="350"></div><div class="field"><label for="listingRooms">عدد الغرف (اختياري)</label><input id="listingRooms" type="number" min="0" max="100" placeholder="5"></div><div class="field wide"><label for="listingDescription">وصف العقار</label><textarea id="listingDescription" maxlength="600" placeholder="اكتب وصف البيت ومميزاته..."></textarea></div><div class="field wide"><label>صورة شكل البيت داخل الماب *</label><div class="file-input"><input id="listingPhoto" type="file" accept="image/png,image/jpeg,image/webp" required><p class="help">الصيغ المدعومة: PNG وJPG وWEBP. سيتم ضغط الصورة تلقائياً لتناسب التخزين المجاني. لا ترفع صوراً لا تملك حق استخدامها.</p><img id="photoPreview" class="preview-img" alt="معاينة صورة العقار"></div></div><div class="wide"><div class="notice-box">سيظهر إعلانك في سوق عقار الرياض مباشرة بعد الإرسال. تأكد من صحة بيانات العقار والصورة قبل النشر. لا تستخدم هذا الموقع لبيع أو شراء أموال حقيقية أو عناصر Roblox خارج قواعد المنصة.</div></div><div class="wide"><button id="submitListing" class="btn btn-gold" type="submit">نشر العقار في السوق ←</button></div></div></form></div></section>
 
+  <section id="view-chat" class="view">
+    <div class="page-heading"><span class="section-kicker">تواصل اللاعبين</span><h1>المحادثات</h1><p>تواصل برسائل خاصة مع لاعبي عقار الرياض.</p></div>
+    <div class="chat-layout panel">
+      <aside class="chat-sidebar">
+        <div class="chat-section-title"><b>محادثاتي</b><span class="muted">آخر الرسائل</span></div>
+        <div id="chatContacts" class="chat-contact-list"><div class="empty">لا توجد محادثات بعد.</div></div>
+        <div class="chat-section-title chat-search-title"><b>ابدأ محادثة</b><span class="muted">ابحث عن لاعب</span></div>
+        <input id="chatPlayerSearch" class="chat-search" type="search" placeholder="اسم لاعب Roblox..." autocomplete="off">
+        <div id="chatPlayerResults" class="chat-contact-list chat-search-results"><div class="chat-hint">اكتب حرفين على الأقل للبحث.</div></div>
+      </aside>
+      <section class="chat-main">
+        <div id="chatHeader" class="chat-header"><div class="chat-placeholder-avatar">♧</div><div><b>محادثات عقار الرياض</b><small>اختر لاعباً من القائمة لبدء الدردشة</small></div></div>
+        <div id="chatMessages" class="chat-messages"><div class="chat-welcome"><span>✦</span><b>أهلاً بك في الشات</b><p>اختر لاعباً من القائمة أو ابحث عن لاعب لبدء محادثة خاصة.</p></div></div>
+        <form id="chatSendForm" class="chat-compose">
+          <textarea id="chatMessageInput" maxlength="500" rows="1" placeholder="اكتب رسالتك..." disabled required></textarea>
+          <button id="chatSendButton" class="btn btn-gold" type="submit" disabled>إرسال ↗</button>
+        </form>
+      </section>
+    </div>
+    <div class="notice-box" style="margin-top:12px">استخدم الشات باحترام. لا ترسل كلمات مرورك أو معلوماتك الخاصة لأي لاعب.</div>
+  </section>
+
   <section id="view-notifications" class="view"><div class="page-heading"><span class="section-kicker">مركز التنبيهات</span><h1>إشعاراتك</h1><p>كل جديد يخص عقاراتك ومحفظتك.</p></div><div class="panel"><div class="panel-title"><h2>آخر الرسائل</h2><button id="readAll" class="text-link">تحديد الكل كمقروء</button></div><div id="notificationsList" class="stack"><div class="empty"><b>لا توجد إشعارات</b>سجل الدخول لمتابعة رسائلك.</div></div></div></section>
 
   <section id="view-tutorial" class="view"><div class="page-heading"><span class="section-kicker">دليل المستخدم</span><h1>كيف تستخدم عقار الرياض؟</h1><p>شرح مرئي وصوتي يوضح أهم خطوات الموقع.</p></div><div class="tutorial-layout"><div class="tutorial-player"><div><span class="slide-count" id="slideCount">الخطوة 1 من 4</span><div class="slide-art" id="slideArt">🔐</div><h2 class="slide-title" id="slideTitle">سجل دخولك بحساب Roblox</h2><p class="slide-text" id="slideText">اضغط تسجيل الدخول، ثم وافق من صفحة Roblox الرسمية. لن نطلب كلمة مرورك داخل هذا الموقع.</p></div><div><div class="progress"><i id="slideProgress"></i></div><div class="tutorial-controls"><button class="btn btn-outline btn-small" id="prevSlide">السابق</button><button class="btn btn-gold btn-small" id="playSlide">▶ تشغيل الفيديو والشرح الصوتي</button><button class="btn btn-outline btn-small" id="nextSlide">التالي</button></div></div></div><div class="tutorial-list" id="tutorialList"><button class="tutorial-step active" data-slide="0"><span class="step-no">1</span><span><b>تسجيل الدخول</b><small>اربط حسابك بطريقة آمنة.</small></span></button><button class="tutorial-step" data-slide="1"><span class="step-no">2</span><span><b>أضف عقارك وصورته</b><small>أدخل السعر والحي وارفع صورة البيت.</small></span></button><button class="tutorial-step" data-slide="2"><span class="step-no">3</span><span><b>اشترِ بيتاً</b><small>تأكد من السعر ثم أكمل الشراء.</small></span></button><button class="tutorial-step" data-slide="3"><span class="step-no">4</span><span><b>تابع رصيدك وإشعاراتك</b><small>تصل الرسائل عند البيع أو تعديل الرصيد.</small></span></button><div class="notice-box">الصوت يعتمد على أصوات اللغة العربية المتاحة في جهازك ومتصفحك. يمكنك تشغيل الشرح أو إيقافه من الزر.</div></div></div></section>
@@ -202,14 +262,14 @@
   <section id="view-admin" class="view"><div class="page-heading"><span class="section-kicker">منطقة محمية</span><h1>لوحة تحكم الإدارة</h1><p>لا تظهر هذه اللوحة إلا لحساب Roblox الذي تضيف رقمه ضمن قائمة المدراء في إعدادات الخادم.</p></div><div id="adminContent"><div class="panel"><b>هذه الصفحة للإدارة فقط.</b><p class="muted">سجل الدخول بحساب المدير المعتمد.</p></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© <span id="yearNow"></span> عقار الرياض. منصة مجتمعية لماب روبلوكس.</span><span>ليست خدمة عقارية حقيقية ولا تمثل Roblox Corporation.</span><span>العملة افتراضية داخل الموقع فقط.</span><span><a href="/privacy.html">الخصوصية</a> · <a href="/terms.html">الشروط</a></span></div></footer>
-<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button></nav>
+<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button></nav>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="modalBackdrop" class="modal-backdrop"><div class="modal"><div class="modal-head"><h3 id="modalTitle">التفاصيل</h3><button class="close" data-close aria-label="إغلاق">✕</button></div><div id="modalBody"></div></div></div>
 <script>
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false};
+  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:''};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -222,18 +282,23 @@
   const statusLabel = s => ({pending:'بانتظار الموافقة',available:'متاح',sold:'تم البيع',rejected:'مرفوض',removed:'محذوف'})[s] || s;
   const toast = msg => { const el=$('#toast'); el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),3400); };
   async function api(path,opts={}){
-    const res=await fetch(path,{credentials:'same-origin',...opts,headers:{...(opts.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(opts.headers||{})}});
+    const extraHeaders={...(opts.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(opts.headers||{})};
+    if(path.startsWith('/api/admin/')){
+      if(!state.adminKey){try{state.adminKey=sessionStorage.getItem('aqaar-admin-key')||'';}catch(_){}}
+      if(state.adminKey)extraHeaders['X-Admin-Key']=state.adminKey;
+    }
+    const res=await fetch(path,{credentials:'same-origin',...opts,headers:extraHeaders});
     const data=await res.json().catch(()=>({error:'تعذر قراءة استجابة الخادم.'}));
     if(!res.ok) throw new Error(data.error||`حدث خطأ (${res.status})`);
     return data;
   }
   const go = page => {
     if(page==='admin' && !state.me?.isAdmin){toast('لوحة الإدارة للحسابات المعتمدة فقط.');return;}
-    if((page==='add'||page==='account'||page==='notifications')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add') setTimeout(()=>showAuth('login'),250);return;}
+    if((page==='add'||page==='account'||page==='notifications'||page==='chat')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add'||page==='chat') setTimeout(()=>showAuth('login'),250);return;}
     state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
-    if(page==='account') loadAccount(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket();
+    if(page==='account') loadAccount(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='chat') loadChat();
   };
   function syncHeader(){
     const logged=!!state.me;$('#loginBtn').classList.toggle('hidden',logged);$('#loginBtn').disabled=!state.config.loginEnabled;$('#loginBtn').textContent=state.config.loginEnabled?'دخول':'الدخول غير مفعّل';$('#userMini').classList.toggle('hidden',!logged);$('#walletMini').classList.toggle('hidden',!logged);$('#bellBtn').classList.toggle('hidden',!logged);
@@ -289,18 +354,109 @@
     if(!state.me)return;$('#notificationsList').innerHTML='<div class="empty">جارٍ التحميل...</div>';
     try{const d=await api('/api/notifications');state.notifications=d.notifications||[];$('#notificationsList').innerHTML=state.notifications.length?state.notifications.map(n=>`<div class="notification ${n.is_read?'':'unread'}"><div><b>${esc(n.title)}</b><p>${esc(n.body)}</p>${!n.is_read?`<button class="text-link" data-read="${n.id}">تحديد كمقروء</button>`:''}</div><time>${esc(n.created_at||'')}</time></div>`).join(''):'<div class="empty"><b>صندوقك هادئ</b>ستظهر هنا رسائل الشراء وتعديل الرصيد ومراجعة العقار.</div>';}catch(e){$('#notificationsList').innerHTML=`<div class="notice-box">${esc(e.message)}</div>`;}
   }
-  async function loadAdmin(){
-    if(!state.me?.isAdmin){$('#adminContent').innerHTML='<div class="panel">هذه الصفحة للإدارة فقط.</div>';return;}
-    $('#adminContent').innerHTML='<div class="empty">جارٍ تحميل لوحة التحكم...</div>';
-    try{const d=await api('/api/admin/dashboard');const s=d.stats;$('#adminContent').innerHTML=`<div class="stat-grid"><div class="metric"><span>اللاعبون</span><b>${money(s.users)}</b></div><div class="metric"><span>بانتظار المراجعة</span><b>${money(s.pending)}</b></div><div class="metric"><span>العقارات المتاحة</span><b>${money(s.available)}</b></div><div class="metric"><span>العقارات المباعة</span><b>${money(s.sold)}</b></div><div class="metric"><span>إجمالي الأرصدة</span><b>${money(s.money)}</b></div><div class="metric"><span>العمليات</span><b>${money(s.transactions)}</b></div></div><div class="admin-tabs"><button class="admin-tab ${state.adminTab==='pending'?'active':''}" data-admin-tab="pending">طلبات العقارات</button><button class="admin-tab ${state.adminTab==='available'?'active':''}" data-admin-tab="available">العقارات المنشورة</button><button class="admin-tab ${state.adminTab==='users'?'active':''}" data-admin-tab="users">إدارة اللاعبين</button><button class="admin-tab ${state.adminTab==='transactions'?'active':''}" data-admin-tab="transactions">العمليات</button><button class="admin-tab ${state.adminTab==='broadcast'?'active':''}" data-admin-tab="broadcast">رسالة للجميع</button></div><div id="adminTabContent" class="panel"><div class="empty">جارٍ تحميل القسم...</div></div>`;await loadAdminTab();}catch(e){$('#adminContent').innerHTML=`<div class="notice-box">${esc(e.message)}</div>`;}
+  async function loadChatContacts(){
+    const box=$('#chatContacts');if(!box)return;
+    try{
+      const d=await api('/api/chat/contacts');const contacts=d.contacts||[];
+      box.innerHTML=contacts.length?contacts.map(p=>`<button class="chat-contact ${state.chatWith?.id===p.roblox_id?'active':''}" data-chat-user="${esc(p.roblox_id)}" data-chat-name="${esc(p.display_name||p.username)}" data-chat-username="${esc(p.username)}" data-chat-avatar="${esc(p.avatar_url||'')}"><img src="${esc(p.avatar_url||'')}" alt=""><span class="chat-contact-copy"><b>${esc(p.display_name||p.username)}</b><small>${esc(p.last_message||'ابدأ المحادثة')}</small></span>${Number(p.unread)>0?`<span class="chat-unread">${Number(p.unread)}</span>`:''}</button>`).join(''):'<div class="chat-hint">لا توجد محادثات بعد. ابحث عن لاعب وابدأ أول محادثة.</div>';
+    }catch(e){box.innerHTML=`<div class="chat-hint">${esc(e.message)}</div>`;}
   }
-  async function loadAdminTab(){const box=$('#adminTabContent');if(!box)return;try{
-    if(['pending','available'].includes(state.adminTab)){const d=await api(`/api/admin/listings?status=${state.adminTab}`);box.innerHTML=`<div class="panel-title"><h2>${state.adminTab==='pending'?'طلبات تنتظر الموافقة':'العقارات المنشورة'}</h2><span>${d.listings.length} عقار</span></div><div class="stack">${d.listings.length?d.listings.map(x=>`<div class="notification"><img src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="" style="width:88px;height:75px;object-fit:cover;border-radius:12px"><div style="flex:1"><b>${esc(x.title)}</b><p>${esc(x.owner_name||x.owner_username)} · @${esc(x.owner_username||'')} · ${esc(x.district)} · ${money(x.price)} ريال</p><span class="status ${esc(x.status)}">${statusLabel(x.status)}</span><div class="admin-actions" style="margin-top:8px">${state.adminTab==='pending'?`<button class="btn btn-green btn-small" data-review="${x.id}" data-status="available">موافقة</button><button class="btn btn-red btn-small" data-review="${x.id}" data-status="rejected">رفض</button>`:''}</div></div></div>`).join(''):'<div class="empty">لا توجد عقارات في هذا القسم.</div>'}</div>`;
-    }else if(state.adminTab==='users'){box.innerHTML=`<div class="panel-title"><h2>إدارة اللاعبين</h2><span>ابحث بالاسم أو رقم Roblox</span></div><div class="searchbar" style="grid-template-columns:1fr auto;margin-top:0"><input id="adminUserSearch" placeholder="اسم اللاعب أو Roblox ID"><button id="adminUserSearchBtn" class="btn btn-gold">بحث</button></div><div id="adminUsersTable" class="table-wrap"></div>`;await searchUsers('');
-    }else if(state.adminTab==='transactions'){const d=await api('/api/admin/transactions');box.innerHTML=`<div class="panel-title"><h2>آخر العمليات</h2><span>${d.transactions.length} عملية</span></div><div class="table-wrap"><table><thead><tr><th>العقار</th><th>المشتري</th><th>البائع</th><th>القيمة</th></tr></thead><tbody>${d.transactions.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.buyer_name)}</td><td>${esc(t.seller_name||'—')}</td><td>${money(t.amount)}</td></tr>`).join('')||'<tr><td colspan="4">لا توجد عمليات.</td></tr>'}</tbody></table></div>`;
-    }else if(state.adminTab==='broadcast'){box.innerHTML=`<div class="panel-title"><h2>إرسال إشعار عام</h2></div><form id="broadcastForm" class="stack"><div class="field"><label>عنوان الرسالة</label><input id="broadcastTitle" maxlength="80" required placeholder="مثال: افتتاح سوق العقارات"></div><div class="field"><label>نص الرسالة</label><textarea id="broadcastMessage" maxlength="350" required placeholder="اكتب إعلانك لجميع اللاعبين..."></textarea></div><button class="btn btn-gold" type="submit">إرسال لجميع اللاعبين</button></form>`;}
-  }catch(e){box.innerHTML=`<div class="notice-box">${esc(e.message)}</div>`;}}
-  async function searchUsers(q){const box=$('#adminUsersTable');if(!box)return;const d=await api(`/api/admin/users?q=${encodeURIComponent(q)}`);box.innerHTML=`<table><thead><tr><th>اللاعب</th><th>الرصيد</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>${d.users.map(u=>`<tr><td><div class="user-cell"><img src="${esc(u.avatar_url||'')}" alt=""><span>${esc(u.display_name)}<small style="display:block;color:#92a79a">@${esc(u.username)} · ${esc(u.roblox_id)}</small></span></div></td><td>${money(u.balance)}</td><td>${u.is_blocked?'محظور':'نشط'}</td><td><div class="admin-actions"><button class="btn btn-gold btn-small" data-money="${esc(u.roblox_id)}" data-name="${esc(u.username)}">تعديل الرصيد</button><button class="btn btn-outline btn-small" data-block="${esc(u.roblox_id)}" data-blocked="${u.is_blocked?0:1}">${u.is_blocked?'فك الحظر':'حظر'}</button></div></td></tr>`).join('')||'<tr><td colspan="4">لا يوجد لاعب مطابق.</td></tr>'}</tbody></table>`;}
+  async function searchChatPlayers(q){
+    const box=$('#chatPlayerResults');if(!box)return;
+    const query=(q||'').trim();
+    if(query.length<2){box.innerHTML='<div class="chat-hint">اكتب حرفين على الأقل للبحث عن لاعب.</div>';return;}
+    try{
+      const d=await api(`/api/chat/players?q=${encodeURIComponent(query)}`);
+      box.innerHTML=d.players.length?d.players.map(p=>`<button class="chat-contact" data-chat-user="${esc(p.roblox_id)}" data-chat-name="${esc(p.display_name||p.username)}" data-chat-username="${esc(p.username)}" data-chat-avatar="${esc(p.avatar_url||'')}"><img src="${esc(p.avatar_url||'')}" alt=""><span class="chat-contact-copy"><b>${esc(p.display_name||p.username)}</b><small>@${esc(p.username)}</small></span></button>`).join(''):'<div class="chat-hint">لم نعثر على لاعب بهذا الاسم.</div>';
+    }catch(e){box.innerHTML=`<div class="chat-hint">${esc(e.message)}</div>`;}
+  }
+  async function loadChatMessages(){
+    if(!state.chatWith)return;
+    try{
+      const d=await api(`/api/chat/messages?with=${encodeURIComponent(state.chatWith.id)}`);
+      state.chatWith={id:d.player.roblox_id,name:d.player.display_name||d.player.username,username:d.player.username,avatar:d.player.avatar_url||''};
+      $('#chatHeader').innerHTML=`<img src="${esc(state.chatWith.avatar)}" alt=""><div><b>${esc(state.chatWith.name)}</b><small>@${esc(state.chatWith.username)}</small></div>`;
+      const box=$('#chatMessages');
+      box.innerHTML=d.messages.length?d.messages.map(m=>`<div class="chat-bubble ${String(m.sender_id)===String(state.me.roblox_id)?'mine':''}">${esc(m.body)}<time>${esc(m.created_at||'')}</time></div>`).join(''):'<div class="chat-welcome"><span>✦</span><b>ابدأ الحديث</b><p>أرسل أول رسالة لهذا اللاعب.</p></div>';
+      box.scrollTop=box.scrollHeight;
+      $('#chatMessageInput').disabled=false;$('#chatSendButton').disabled=false;
+      $$('#chatContacts .chat-contact').forEach(el=>el.classList.toggle('active',el.dataset.chatUser===String(state.chatWith.id)));
+    }catch(e){$('#chatMessages').innerHTML=`<div class="chat-hint">${esc(e.message)}</div>`;}
+  }
+  async function loadChat(){
+    if(!state.me){return;}
+    $('#chatContacts').innerHTML='<div class="chat-hint">جارٍ تحميل المحادثات...</div>';
+    await loadChatContacts();
+    if(state.chatWith)await loadChatMessages();
+  }
+  async function openChatPlayer(button){
+    state.chatWith={id:button.dataset.chatUser,name:button.dataset.chatName,username:button.dataset.chatUsername,avatar:button.dataset.chatAvatar||''};
+    $('#chatMessageInput').disabled=false;$('#chatSendButton').disabled=false;
+    await loadChatMessages();
+    await loadChatContacts();
+    $('#chatMessageInput').focus();
+  }
+  function renderAdminUnlock(message=''){
+    $('#adminContent').innerHTML=`<div class="panel admin-unlock"><span class="section-kicker">حماية إضافية</span><h2>فتح لوحة الإدارة</h2><p class="muted">أدخل رمز الإدارة الذي ضبطته في Cloudflare Worker. هذا الرمز لا يُحفظ في ملفات الموقع العامة.</p>${message?`<div class="notice-box">${esc(message)}</div>`:''}<form id="adminKeyForm"><label for="adminKeyInput">رمز الإدارة</label><input id="adminKeyInput" type="password" autocomplete="current-password" required placeholder="أدخل الرمز السري"><button class="btn btn-gold" type="submit">فتح لوحة الإدارة</button></form></div>`;
+  }
+  async function loadAdmin(){
+    if(!state.me?.isAdmin){$('#adminContent').innerHTML='<div class="panel">هذه الصفحة للإدارة فقط. تأكد من إضافة رقم Roblox الصحيح في ADMIN_USER_IDS.</div>';return;}
+    if(!state.adminKey){try{state.adminKey=sessionStorage.getItem('aqaar-admin-key')||'';}catch(_){}}
+    if(!state.adminKey){renderAdminUnlock();return;}
+    $('#adminContent').innerHTML='<div class="empty">جارٍ تحميل لوحة التحكم...</div>';
+    try{
+      const d=await api('/api/admin/dashboard');const s=d.stats;
+      $('#adminContent').innerHTML=`<div class="admin-dashboard-head"><div><span class="section-kicker">مركز التحكم الرئيسي</span><h2>إدارة عقار الرياض</h2><p class="muted">تابع السوق واللاعبين والحسابات من مكان واحد.</p></div><button class="btn btn-outline btn-small" id="adminLockBtn">قفل اللوحة</button></div>
+      <div class="stat-grid"><div class="metric"><span>اللاعبون النشطون</span><b>${money(s.users)}</b></div><div class="metric"><span>طلبات بانتظار المراجعة</span><b>${money(s.pending)}</b></div><div class="metric"><span>العقارات المنشورة</span><b>${money(s.available)}</b></div><div class="metric"><span>العقارات المباعة</span><b>${money(s.sold)}</b></div><div class="metric"><span>إجمالي الأرصدة</span><b>${money(s.money)}</b></div><div class="metric"><span>عمليات الشراء</span><b>${money(s.transactions)}</b></div></div>
+      <div class="admin-tabs">
+        <button class="admin-tab ${state.adminTab==='pending'?'active':''}" data-admin-tab="pending">طلبات جديدة</button>
+        <button class="admin-tab ${state.adminTab==='available'?'active':''}" data-admin-tab="available">منشورة</button>
+        <button class="admin-tab ${state.adminTab==='sold'?'active':''}" data-admin-tab="sold">مباعة</button>
+        <button class="admin-tab ${state.adminTab==='rejected'?'active':''}" data-admin-tab="rejected">مرفوضة</button>
+        <button class="admin-tab ${state.adminTab==='removed'?'active':''}" data-admin-tab="removed">مخفية</button>
+        <button class="admin-tab ${state.adminTab==='users'?'active':''}" data-admin-tab="users">اللاعبون</button>
+        <button class="admin-tab ${state.adminTab==='transactions'?'active':''}" data-admin-tab="transactions">المبيعات</button>
+        <button class="admin-tab ${state.adminTab==='logs'?'active':''}" data-admin-tab="logs">سجل الرصيد</button>
+        <button class="admin-tab ${state.adminTab==='broadcast'?'active':''}" data-admin-tab="broadcast">رسالة للجميع</button>
+      </div><div id="adminTabContent" class="panel"><div class="empty">جارٍ تحميل القسم...</div></div>`;
+      await loadAdminTab();
+    }catch(e){
+      if(e.message.includes('رمز لوحة الإدارة غير صحيح')){state.adminKey='';try{sessionStorage.removeItem('aqaar-admin-key');}catch(_){}renderAdminUnlock('الرمز غير صحيح. حاول مرة أخرى.');return;}
+      $('#adminContent').innerHTML=`<div class="notice-box">${esc(e.message)}</div>`;
+    }
+  }
+  async function loadAdminTab(){
+    const box=$('#adminTabContent');if(!box)return;
+    try{
+      if(['pending','available','sold','rejected','removed'].includes(state.adminTab)){
+        const d=await api(`/api/admin/listings?status=${state.adminTab}`);
+        const controls={
+          pending:`<button class="btn btn-green btn-small" data-review-status="available">نشر</button><button class="btn btn-red btn-small" data-review-status="rejected">رفض</button>`,
+          available:`<button class="btn btn-red btn-small" data-review-status="removed">إخفاء</button>`,
+          rejected:`<button class="btn btn-green btn-small" data-review-status="available">إعادة نشر</button><button class="btn btn-outline btn-small" data-review-status="removed">إخفاء نهائي</button>`,
+          removed:`<button class="btn btn-green btn-small" data-review-status="available">إعادة نشر</button>`,
+          sold:'<span class="muted">اكتملت عملية البيع.</span>'
+        };
+        box.innerHTML=`<div class="panel-title"><h2>${({pending:'طلبات جديدة',available:'العقارات المنشورة',sold:'العقارات المباعة',rejected:'العقارات المرفوضة',removed:'العقارات المخفية'})[state.adminTab]}</h2><span>${d.listings.length} عقار</span></div><div class="stack">${d.listings.length?d.listings.map(x=>`<div class="notification"><img src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="" style="width:88px;height:75px;object-fit:cover;border-radius:12px"><div style="flex:1"><b>${esc(x.title)}</b><p>${esc(x.owner_name||x.owner_username)} · @${esc(x.owner_username||'')} · ${esc(x.district)} · ${money(x.price)} ريال</p><span class="status ${esc(x.status)}">${statusLabel(x.status)}</span><div class="admin-actions" style="margin-top:8px">${controls[state.adminTab].replaceAll('data-review-status',`data-review-status`).replaceAll('>نشر</button>',` data-review="${x.id}">نشر</button>`).replaceAll('>رفض</button>',` data-review="${x.id}">رفض</button>`).replaceAll('>إخفاء</button>',` data-review="${x.id}">إخفاء</button>`).replaceAll('>إعادة نشر</button>',` data-review="${x.id}">إعادة نشر</button>`).replaceAll('>إخفاء نهائي</button>',` data-review="${x.id}">إخفاء نهائي</button>`)} </div></div></div>`).join(''):'<div class="empty">لا توجد عقارات في هذا القسم.</div>'}</div>`;
+      }else if(state.adminTab==='users'){
+        box.innerHTML=`<div class="panel-title"><h2>إدارة اللاعبين</h2><span>بحث، أرصدة، رسائل، حظر</span></div><div class="searchbar" style="grid-template-columns:1fr auto;margin-top:0"><input id="adminUserSearch" placeholder="اسم اللاعب أو Roblox ID"><button id="adminUserSearchBtn" class="btn btn-gold">بحث</button></div><div id="adminUsersTable" class="table-wrap"></div>`;
+        await searchUsers('');
+      }else if(state.adminTab==='transactions'){
+        const d=await api('/api/admin/transactions');
+        box.innerHTML=`<div class="panel-title"><h2>آخر عمليات البيع والشراء</h2><span>${d.transactions.length} عملية</span></div><div class="table-wrap"><table><thead><tr><th>العقار</th><th>المشتري</th><th>البائع</th><th>القيمة</th><th>التاريخ</th></tr></thead><tbody>${d.transactions.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.buyer_name)}</td><td>${esc(t.seller_name||'—')}</td><td>${money(t.amount)}</td><td>${esc(t.created_at||'')}</td></tr>`).join('')||'<tr><td colspan="5">لا توجد عمليات.</td></tr>'}</tbody></table></div>`;
+      }else if(state.adminTab==='logs'){
+        const d=await api('/api/admin/logs');
+        box.innerHTML=`<div class="panel-title"><h2>سجل تعديلات الرصيد</h2><span>${d.logs.length} عملية</span></div><div class="table-wrap"><table class="admin-log-table"><thead><tr><th>المدير</th><th>اللاعب</th><th>التغيير</th><th>السبب</th><th>التاريخ</th></tr></thead><tbody>${d.logs.map(x=>`<tr><td>${esc(x.admin_name||'الإدارة')}</td><td>${esc(x.target_name||x.target_id)}</td><td>${x.delta>0?'+':''}${money(x.delta)}</td><td>${esc(x.note||'—')}</td><td>${esc(x.created_at||'')}</td></tr>`).join('')||'<tr><td colspan="5">لا يوجد سجل بعد.</td></tr>'}</tbody></table></div>`;
+      }else if(state.adminTab==='broadcast'){
+        box.innerHTML=`<div class="panel-title"><h2>إرسال إشعار لجميع اللاعبين</h2></div><form id="broadcastForm" class="stack"><div class="field"><label>عنوان الرسالة</label><input id="broadcastTitle" maxlength="80" required placeholder="مثال: تحديث جديد للموقع"></div><div class="field"><label>نص الرسالة</label><textarea id="broadcastMessage" maxlength="350" required placeholder="اكتب رسالتك لجميع اللاعبين..."></textarea></div><button class="btn btn-gold" type="submit">إرسال للجميع</button></form>`;
+      }
+    }catch(e){box.innerHTML=`<div class="notice-box">${esc(e.message)}</div>`;}
+  }
+  async function searchUsers(q){
+    const box=$('#adminUsersTable');if(!box)return;
+    const d=await api(`/api/admin/users?q=${encodeURIComponent(q)}`);
+    box.innerHTML=`<table><thead><tr><th>اللاعب</th><th>الرصيد</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>${d.users.map(u=>`<tr><td><div class="user-cell"><img src="${esc(u.avatar_url||'')}" alt=""><span>${esc(u.display_name)}<small style="display:block;color:var(--muted)">@${esc(u.username)} · ${esc(u.roblox_id)}</small></span></div></td><td>${money(u.balance)}</td><td>${u.is_blocked?'محظور':'نشط'}</td><td><div class="admin-actions"><button class="btn btn-gold btn-small" data-money="${esc(u.roblox_id)}" data-name="${esc(u.username)}">تعديل الرصيد</button><button class="btn btn-outline btn-small" data-message="${esc(u.roblox_id)}" data-name="${esc(u.username)}">رسالة</button><button class="btn btn-outline btn-small" data-block="${esc(u.roblox_id)}" data-blocked="${u.is_blocked?0:1}">${u.is_blocked?'فك الحظر':'حظر'}</button></div></td></tr>`).join('')||'<tr><td colspan="4">لا يوجد لاعب مطابق.</td></tr>'}</tbody></table>`;
+  }
   async function compressPropertyImage(file){
     if(!('createImageBitmap' in window)) throw new Error('متصفحك لا يدعم ضغط الصور. جرّب Chrome أو Edge.');
     const bitmap = await createImageBitmap(file);
@@ -338,15 +494,41 @@
     const dt=e.target.closest('[data-detail]');if(dt){detail(dt.dataset.detail);return;}
     const buy=e.target.closest('[data-buy]');if(buy){if(!state.me){toast('سجل الدخول أولاً.');return;}if(!confirm('تأكيد شراء هذا العقار؟ سيتم خصم المبلغ من رصيدك الافتراضي.'))return;buy.disabled=true;try{const d=await api(`/api/listings/${buy.dataset.buy}/buy`,{method:'POST',body:'{}'});toast(d.message||'تم الشراء بنجاح.');closeModal();await refresh();await loadAccount();}catch(err){toast(err.message);}finally{buy.disabled=false;}return;}
     const ch=e.target.closest('[data-chip]');if(ch){state.filterType=ch.dataset.chip;$('#typeFilter').value=state.filterType;drawMarket();return;}
-    const review=e.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/admin/listings/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({status:review.dataset.status})});toast('تم تحديث حالة العقار وإرسال إشعار لصاحبه.');await loadAdmin();}catch(err){toast(err.message);}return;}
+    const review=e.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/admin/listings/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({status:review.dataset.reviewStatus})});toast('تم تحديث حالة العقار وإرسال إشعار لصاحبه.');await loadAdminTab();}catch(err){toast(err.message);}return;}
     const moneyBtn=e.target.closest('[data-money]');if(moneyBtn){const raw=prompt(`أدخل المبلغ للاعب ${moneyBtn.dataset.name}. استخدم موجباً للإضافة وسالباً للخصم:`,'10000');if(raw===null)return;const delta=Number(raw);if(!Number.isSafeInteger(delta)||delta===0){toast('اكتب مبلغاً صحيحاً.');return;}const note=prompt('سبب تعديل الرصيد (اختياري):','مكافأة من الإدارة')||'';try{await api(`/api/admin/users/${moneyBtn.dataset.money}/balance`,{method:'POST',body:JSON.stringify({delta,note})});toast('تم تعديل الرصيد وإرسال إشعار للاعب.');await loadAdminTab();}catch(err){toast(err.message);}return;}
+    const messageBtn=e.target.closest('[data-message]');if(messageBtn){const title=prompt(`عنوان الرسالة إلى ${messageBtn.dataset.name}:`,'رسالة من إدارة عقار الرياض');if(title===null)return;const message=prompt('اكتب نص الرسالة:');if(!message)return;try{await api(`/api/admin/users/${messageBtn.dataset.message}/message`,{method:'POST',body:JSON.stringify({title,message})});toast('تم إرسال الرسالة للاعب.');}catch(err){toast(err.message);}return;}
     const block=e.target.closest('[data-block]');if(block){const blocked=block.dataset.blocked==='1';if(!confirm(blocked?'تأكيد حظر هذا اللاعب؟':'تأكيد فك الحظر؟'))return;try{await api(`/api/admin/users/${block.dataset.block}/block`,{method:'POST',body:JSON.stringify({blocked})});toast(blocked?'تم حظر اللاعب.':'تم فك الحظر.');await loadAdminTab();}catch(err){toast(err.message);}return;}
-    const tab=e.target.closest('[data-admin-tab]');if(tab){state.adminTab=tab.dataset.adminTab;await loadAdmin();return;}
+    const tab=e.target.closest('[data-admin-tab]');if(tab){state.adminTab=tab.dataset.adminTab;await loadAdminTab();return;}
+    if(e.target.closest('#adminLockBtn')){state.adminKey='';try{sessionStorage.removeItem('aqaar-admin-key');}catch(_){}renderAdminUnlock();return;}
+    const chatUser=e.target.closest('[data-chat-user]');if(chatUser){await openChatPlayer(chatUser);return;}
     const read=e.target.closest('[data-read]');if(read){try{await api(`/api/notifications/${read.dataset.read}/read`,{method:'POST',body:'{}'});await loadNotifications();}catch(err){toast(err.message);}return;}
     const removeListing=e.target.closest('[data-remove-listing]');if(removeListing){if(!confirm('تأكيد حذف إعلان هذا العقار؟'))return;try{await api(`/api/listings/${removeListing.dataset.removeListing}/remove`,{method:'POST',body:'{}'});toast('تم حذف الإعلان.');await loadAccount();}catch(err){toast(err.message);}return;}
     const slide=e.target.closest('[data-slide]');if(slide){setSlide(Number(slide.dataset.slide));return;}
   });
   document.addEventListener('submit',async e=>{
+    if(e.target.id==='adminKeyForm'){
+      e.preventDefault();
+      const key=$('#adminKeyInput').value.trim();
+      if(key.length<8){toast('رمز الإدارة يجب أن يكون 8 أحرف على الأقل.');return;}
+      state.adminKey=key;try{sessionStorage.setItem('aqaar-admin-key',key);}catch(_){}
+      await loadAdmin();
+      if($('#adminTabContent'))toast('تم فتح لوحة الإدارة.');
+      return;
+    }
+    if(e.target.id==='chatSendForm'){
+      e.preventDefault();
+      if(!state.chatWith){toast('اختر لاعباً أولاً.');return;}
+      const message=$('#chatMessageInput').value.trim();
+      if(!message)return;
+      const send=$('#chatSendButton');send.disabled=true;
+      try{
+        await api('/api/chat/send',{method:'POST',body:JSON.stringify({receiverId:state.chatWith.id,message})});
+        $('#chatMessageInput').value='';
+        await loadChatMessages();await loadChatContacts();
+      }catch(err){toast(err.message);}
+      finally{send.disabled=!state.chatWith;}
+      return;
+    }
     if(e.target.id==='authForm'){
       e.preventDefault();
       const form=e.target;const mode=form.dataset.mode;const button=$('#authSubmit');
@@ -364,6 +546,8 @@
     if(e.target.id==='listingForm'){e.preventDefault();await submitListing(e.target);}
     if(e.target.id==='broadcastForm'){e.preventDefault();try{const d=await api('/api/admin/broadcast',{method:'POST',body:JSON.stringify({title:$('#broadcastTitle').value,message:$('#broadcastMessage').value})});toast(`تم إرسال الرسالة إلى ${d.sent} لاعب.`);e.target.reset();}catch(err){toast(err.message);}}
   });
+  let chatSearchTimer=null;
+  $('#chatPlayerSearch')?.addEventListener('input',e=>{clearTimeout(chatSearchTimer);const value=e.target.value;chatSearchTimer=setTimeout(()=>searchChatPlayers(value),280);});
   $('#searchBtn').addEventListener('click',drawMarket);$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')drawMarket();});$('#typeFilter').addEventListener('change',()=>{state.filterType='';drawMarket();});$('#districtFilter').addEventListener('change',drawMarket);
   $('#listingPhoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>5*1024*1024){toast('حجم الصورة أكبر من 5 ميجابايت.');e.target.value='';return;}const url=URL.createObjectURL(f);$('#photoPreview').src=url;$('#photoPreview').style.display='block';});
   $('#readAll').addEventListener('click',async()=>{try{await api('/api/notifications/read-all',{method:'POST',body:'{}'});await loadNotifications();toast('تم تحديد الإشعارات كمقروءة.');}catch(e){toast(e.message);}});
@@ -390,18 +574,25 @@
       siteAudioContext=siteAudioContext||new AudioContextClass();
       if(siteAudioContext.state==='suspended')siteAudioContext.resume().catch(()=>{});
       const now=siteAudioContext.currentTime;
-      const osc=siteAudioContext.createOscillator();
-      const gain=siteAudioContext.createGain();
-      const filter=siteAudioContext.createBiquadFilter();
-      osc.type='sine';
-      osc.frequency.setValueAtTime(kind==='toggle'?740:520,now);
-      osc.frequency.exponentialRampToValueAtTime(kind==='toggle'?1040:390,now+.075);
-      filter.type='lowpass';filter.frequency.setValueAtTime(1800,now);
-      gain.gain.setValueAtTime(.0001,now);
-      gain.gain.exponentialRampToValueAtTime(kind==='toggle' ? 0.042 : 0.025,now+.012);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+.105);
-      osc.connect(filter);filter.connect(gain);gain.connect(siteAudioContext.destination);
-      osc.start(now);osc.stop(now+.11);
+      const isToggle=kind==='toggle';
+      const duration=isToggle?.19:.14;
+      const base=isToggle?680:470;
+      const makeTone=(frequency,type,gainLevel,delay=0)=>{
+        const osc=siteAudioContext.createOscillator();
+        const gain=siteAudioContext.createGain();
+        const filter=siteAudioContext.createBiquadFilter();
+        osc.type=type;
+        osc.frequency.setValueAtTime(frequency,now+delay);
+        osc.frequency.exponentialRampToValueAtTime(frequency*(isToggle?1.42:.72),now+duration);
+        filter.type='lowpass';filter.frequency.setValueAtTime(2200,now);
+        gain.gain.setValueAtTime(.0001,now+delay);
+        gain.gain.exponentialRampToValueAtTime(gainLevel,now+delay+.012);
+        gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+        osc.connect(filter);filter.connect(gain);gain.connect(siteAudioContext.destination);
+        osc.start(now+delay);osc.stop(now+duration+.01);
+      };
+      makeTone(base,'triangle',isToggle?.045:.034,0);
+      makeTone(base*1.5,'sine',isToggle?.018:.012,.012);
     }catch(_){}
   }
   function bindPremiumEffects(){
@@ -453,6 +644,7 @@
   setInterval(async()=>{if(!state.me)return;try{const me=await api('/api/me');if(me.user){state.me=me.user;syncHeader();}}catch(_){}},30000);
   // Refresh published listings so new offers appear without a manual page reload.
   setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();}catch(_){}},15000);
+  setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
 })();
 </script>
 </body>
