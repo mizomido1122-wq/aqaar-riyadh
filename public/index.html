@@ -457,10 +457,16 @@
       if(box.dataset.signature!==signature){
         box.innerHTML=d.messages.length?d.messages.map(m=>{
           const mine=String(m.sender_id)===String(state.me.roblox_id);
-          const audio=m.message_type==='audio'&&m.audio_id? `<audio class="chat-audio-message" controls preload="none" src="/api/chat/voice/${Number(m.audio_id)}"></audio><small class="muted">${Number(m.audio_duration||0)} ثانية</small>`:'';
+          const audio=m.message_type==='audio'&&m.audio_id? `<audio class="chat-audio-message" controls preload="metadata" playsinline src="/api/chat/voice/${Number(m.audio_id)}"></audio><small class="muted">${Number(m.audio_duration||0)} ثانية</small><small class="chat-audio-error" role="status"></small>`:'';
           return `<div class="chat-bubble ${mine?'mine':''}">${m.message_type==='audio'?'رسالة صوتية':esc(m.body)}${audio}<time>${esc(m.created_at||'')}</time></div>`;
         }).join(''):'<div class="chat-welcome"><span>✦</span><b>ابدأ الحديث</b><p>أرسل أول رسالة لهذا اللاعب.</p></div>';
         box.dataset.signature=signature;
+        box.querySelectorAll('.chat-audio-message').forEach(player=>{
+          player.addEventListener('error',()=>{
+            const note=player.parentElement.querySelector('.chat-audio-error');
+            if(note)note.textContent='تعذر تشغيل هذا التسجيل. حاول تحديث الصفحة أو تسجيل رسالة جديدة.';
+          },{once:true});
+        });
         box.scrollTop=box.scrollHeight;
       }
       $('#chatMessageInput').disabled=false;$('#chatSendButton').disabled=false;$('#chatRecordVoice').disabled=false;
@@ -603,6 +609,19 @@
     state.callPolling=true;
     try{
       const call=state.call;
+      // While ringing, only watch call status. Do not advance the signal cursor:
+      // the incoming offer must remain available after the user presses Accept.
+      if(call.phase==='incoming'){
+        const incomingState=await api(`/api/chat/call/${encodeURIComponent(call.id)}/state?after=0`);
+        if(!state.call||state.call.id!==call.id)return;
+        if(!['ringing','active'].includes(incomingState.status)){
+          clearCallLocal();
+          toast(incomingState.status==='rejected'?'تم رفض المكالمة.':incomingState.status==='expired'?'انتهت مهلة الرد على المكالمة.':'أنهى المتصل المكالمة.');
+        }
+        return;
+      }
+      // Do not retrieve signalling messages until a peer connection is ready.
+      if(!state.callPc)return;
       const d=await api(`/api/chat/call/${encodeURIComponent(call.id)}/state?after=${state.callLastSignal}`);
       if(!state.call||state.call.id!==call.id)return;
       if(['ended','rejected','expired'].includes(d.status)){
