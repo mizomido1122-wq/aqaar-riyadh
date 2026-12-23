@@ -479,7 +479,7 @@
   <section id="view-admin" class="view"><div class="page-heading"><span class="section-kicker">منطقة محمية</span><h1>لوحة تحكم الإدارة</h1><p>لا تظهر هذه اللوحة إلا لحساب Roblox الذي تضيف رقمه ضمن قائمة المدراء في إعدادات الخادم.</p></div><div id="adminContent"><div class="panel"><b>هذه الصفحة للإدارة فقط.</b><p class="muted">سجل الدخول بحساب المدير المعتمد.</p></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© <span id="yearNow"></span> عقار الرياض. منصة مجتمعية لماب روبلوكس.</span><span>ليست خدمة عقارية حقيقية ولا تمثل Roblox Corporation.</span><span>العملة افتراضية داخل الموقع فقط.</span><span><a href="/privacy.html">الخصوصية</a> · <a href="/terms.html">الشروط</a></span></div></footer>
-<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button></nav>
+<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button><button id="mobileAdminNavButton" data-page="admin" class="hidden"><span>⚙</span>الإدارة</button></nav>
 <div id="voiceCallOverlay" class="voice-call-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="voiceCallName">
   <div class="voice-call-card">
     <div class="voice-call-pulse"><span>♫</span></div>
@@ -525,7 +525,7 @@
     return data;
   }
   const go = page => {
-    if(page==='admin' && !state.me?.isAdmin){toast('لوحة الإدارة للحسابات المعتمدة فقط.');return;}
+    if(page==='admin'&&!state.me){toast('سجل الدخول أولاً لفتح لوحة الإدارة.');showAuth('login');return;}
     if((page==='add'||page==='account'||page==='notifications'||page==='chat')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add'||page==='chat') setTimeout(()=>showAuth('login'),250);return;}
     state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
@@ -533,7 +533,7 @@
     if(page==='account') loadAccount(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='chat') loadChat();
   };
   function syncHeader(){
-    const logged=!!state.me;$('#loginBtn').classList.toggle('hidden',logged);$('#loginBtn').disabled=!state.config.loginEnabled;$('#loginBtn').textContent=state.config.loginEnabled?'دخول':'الدخول غير مفعّل';$('#userMini').classList.toggle('hidden',!logged);$('#walletMini').classList.toggle('hidden',!logged);$('#bellBtn').classList.toggle('hidden',!logged);$('#adminNavButton')?.classList.toggle('hidden',!logged||!state.me?.isAdmin);
+    const logged=!!state.me;$('#loginBtn').classList.toggle('hidden',logged);$('#loginBtn').disabled=!state.config.loginEnabled;$('#loginBtn').textContent=state.config.loginEnabled?'دخول':'الدخول غير مفعّل';$('#userMini').classList.toggle('hidden',!logged);$('#walletMini').classList.toggle('hidden',!logged);$('#bellBtn').classList.toggle('hidden',!logged);$('#adminNavButton')?.classList.toggle('hidden',!logged);$('#mobileAdminNavButton')?.classList.toggle('hidden',!logged);
     if(logged){$('#miniName').textContent=state.me.display_name||state.me.username;$('#miniAvatar').src=state.me.avatar_url||'';$('#miniBalance').textContent=money(state.me.balance);}
   }
   function card(item){
@@ -981,7 +981,7 @@
     $('#adminContent').innerHTML=`<div class="panel admin-unlock"><span class="section-kicker">حماية إضافية</span><h2>فتح لوحة الإدارة</h2><p class="muted">أدخل رمز الإدارة الذي ضبطته في Cloudflare Worker. هذا الرمز لا يُحفظ في ملفات الموقع العامة.</p>${message?`<div class="notice-box">${esc(message)}</div>`:''}<form id="adminKeyForm"><label for="adminKeyInput">رمز الإدارة</label><input id="adminKeyInput" type="password" autocomplete="current-password" required placeholder="أدخل الرمز السري"><button class="btn btn-gold" type="submit">فتح لوحة الإدارة</button></form></div>`;
   }
   async function loadAdmin(){
-    if(!state.me?.isAdmin){$('#adminContent').innerHTML='<div class="panel">هذه الصفحة للإدارة فقط. تأكد من إضافة رقم Roblox الصحيح في ADMIN_USER_IDS.</div>';return;}
+    if(!state.me){$('#adminContent').innerHTML='<div class="panel">سجل الدخول أولاً.</div>';return;}
     if(!state.adminKey){try{state.adminKey=sessionStorage.getItem('aqaar-admin-key')||'';}catch(_){}}
     if(!state.adminKey){renderAdminUnlock();return;}
     $('#adminContent').innerHTML='<div class="empty">جارٍ تحميل لوحة التحكم...</div>';
