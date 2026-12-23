@@ -697,7 +697,10 @@ async function handleApi(request, env) {
       const form = await request.formData();
       const receiverId = cleanText(form.get('receiverId') || '', 32);
       const duration = Number(form.get('duration') || 0);
+      const replyRaw=form.get('replyTo');
+      const replyTo=replyRaw==null||replyRaw===''?null:positiveInt(replyRaw);
       const file = form.get('audio');
+      if(replyRaw!=null&&replyRaw!==''&&!replyTo)return json({error:'الرسالة المشار إليها غير صالحة.'},400);
       if (!/^\d+$/.test(receiverId) || receiverId === String(auth.user.roblox_id)) return json({ error: 'اختر لاعباً صحيحاً.' }, 400);
       if (!file || typeof file.arrayBuffer !== 'function') return json({ error: 'لم يتم تسجيل الرسالة الصوتية.' }, 400);
       const allowedAudio = ['audio/webm','audio/mp4','audio/ogg','audio/mpeg','audio/wav','audio/x-wav'];
@@ -707,6 +710,12 @@ async function handleApi(request, env) {
       if (!Number.isInteger(duration) || duration < 1 || duration > 60) return json({ error: 'مدة الرسالة الصوتية يجب ألا تتجاوز 60 ثانية.' }, 400);
       const receiver = await env.DB.prepare('SELECT roblox_id FROM users WHERE roblox_id=? AND is_blocked=0').bind(receiverId).first();
       if (!receiver) return json({ error: 'هذا اللاعب غير موجود أو محظور.' }, 404);
+      if(replyTo){
+        const parent=await env.DB.prepare(
+          "SELECT id FROM direct_messages WHERE id=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) LIMIT 1"
+        ).bind(replyTo,auth.user.roblox_id,receiverId,receiverId,auth.user.roblox_id).first();
+        if(!parent)return json({error:'لا يمكن الرد على رسالة خارج هذه المحادثة.'},400);
+      }
       const recent = await env.DB.prepare(
         `SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id=? AND created_at>=datetime('now','-10 seconds')`
       ).bind(auth.user.roblox_id).first();
@@ -718,8 +727,8 @@ async function handleApi(request, env) {
       const audioId = Number(audioResult.meta.last_row_id);
       await env.DB.batch([
         env.DB.prepare(
-          "INSERT INTO direct_messages (sender_id,receiver_id,body,message_type,audio_id) VALUES (?,?,?,'audio',?)"
-        ).bind(auth.user.roblox_id,receiverId,'رسالة صوتية',audioId),
+          "INSERT INTO direct_messages (sender_id,receiver_id,body,message_type,audio_id,reply_to) VALUES (?,?,?,'audio',?,?)"
+        ).bind(auth.user.roblox_id,receiverId,'رسالة صوتية',audioId,replyTo),
         env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
           .bind(receiverId,'chat','رسالة صوتية جديدة',`أرسل لك ${auth.user.display_name || auth.user.username} رسالة صوتية.`)
       ]);
