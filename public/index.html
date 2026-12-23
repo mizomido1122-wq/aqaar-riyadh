@@ -567,7 +567,33 @@
         <div class="notice-box"><strong>تنبيه:</strong> هذا حساب خاص بالموقع. نتحقق من وجود اسم المستخدم في Roblox ونعرض صورته العامة، لكننا لا نتحقق من ملكيتك للحساب. لا تستخدم كلمة مرور Roblox أو أي كلمة مرور مهمة أخرى.</div>
         <button class="btn btn-gold" id="authSubmit" type="submit" style="width:100%">${register?'إنشاء الحساب':'دخول'}</button>
         <button type="button" class="btn btn-outline" data-auth-mode="${register?'login':'register'}" style="width:100%">${register?'لدي حساب بالفعل':'إنشاء حساب جديد'}</button>
+        ${register?'':'<button type="button" class="text-link" data-forgot-password>نسيت كلمة المرور؟ استعادة الحساب</button>'}
       </form>`);
+  }
+  function showRecoveryStart(){
+    openModal('استعادة كلمة المرور', `
+      <form id="recoveryStartForm" class="stack">
+        <p class="muted">اكتب اسم حساب Roblox المرتبط بحساب عقار الرياض. سننشئ رمزاً مؤقتاً لإثبات ملكيتك للحساب.</p>
+        <div class="field"><label for="recoveryUsername">اسم مستخدم Roblox</label><input id="recoveryUsername" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="mowt_45" autocomplete="username"></div>
+        <button class="btn btn-gold" id="recoveryStartButton" type="submit">إنشاء رمز التحقق</button>
+        <button class="btn btn-outline" type="button" data-back-auth>العودة لتسجيل الدخول</button>
+      </form>`);
+  }
+  function showRecoveryVerify(username, challenge){
+    openModal('تأكيد ملكية حساب Roblox', `
+      <div class="stack">
+        <p class="muted">افتح صفحة حسابك في Roblox، ثم اختر Edit Profile وضع الرمز التالي مؤقتاً في خانة About / الوصف. احفظ التغيير، وبعدها ارجع لهذه النافذة.</p>
+        <a class="btn btn-outline" href="${esc(challenge.profileUrl)}" target="_blank" rel="noopener noreferrer">فتح ملف Roblox الخاص بك ↗</a>
+        <div class="notice-box"><b>رمز التحقق (صالح لمدة 15 دقيقة)</b><div style="font-size:19px;font-weight:900;letter-spacing:1px;word-break:break-all;margin:8px 0" id="recoveryCodeVisible">${esc(challenge.code)}</div><button class="btn btn-outline btn-small" type="button" data-copy-recovery-code>نسخ الرمز</button></div>
+        <form id="recoveryVerifyForm" class="stack">
+          <input id="recoveryVerifyUsername" type="hidden" value="${esc(username)}">
+          <input id="recoveryVerifyCode" type="hidden" value="${esc(challenge.code)}">
+          <div class="field"><label for="recoveryNewPassword">كلمة المرور الجديدة للموقع</label><input id="recoveryNewPassword" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="10 أحرف على الأقل"></div>
+          <div class="field"><label for="recoveryConfirmPassword">تأكيد كلمة المرور الجديدة</label><input id="recoveryConfirmPassword" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"></div>
+          <button class="btn btn-gold" id="recoveryVerifyButton" type="submit">تأكيد وتغيير كلمة المرور</button>
+        </form>
+        <p class="help">بعد نجاح العملية، احذف رمز التحقق من وصف Roblox. لا تستخدم كلمة مرور Roblox هنا.</p>
+      </div>`);
   }
   function detail(id){const x=state.listings.find(v=>Number(v.id)===Number(id));if(!x)return;openModal(x.title,`<img class="detail-photo" src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="${esc(x.title)}"><div class="property-loc">⌖ ${esc(x.district)} · الرياض</div><div class="property-info"><span>${esc(x.property_type)}</span><span>المساحة ${money(x.area)} م²</span><span>${money(x.rooms)} غرف</span></div><div class="price" style="margin:12px 0">${money(x.price)} <small>ريال عقار</small></div><p class="muted" style="font-size:12px;line-height:2">${esc(x.description||'لا يوجد وصف إضافي.')}</p><p class="help">المالك: ${esc(x.owner_name||'لاعب')} (@${esc(x.owner_username||'Roblox')})</p><button class="btn btn-gold" style="width:100%" data-buy="${Number(x.id)}">شراء العقار الآن</button><p class="help">سيتم خصم السعر من رصيدك الافتراضي بعد التأكد من توفره. سيصل إشعار إلى المالك عند نجاح الشراء.</p>`);}
   async function refresh(){
@@ -1071,6 +1097,9 @@
   document.addEventListener('click',async e=>{
     const p=e.target.closest('[data-page]');if(p){e.preventDefault();go(p.dataset.page);return;}
     if(e.target.closest('[data-login]')){showAuth('login');return;}
+    if(e.target.closest('[data-forgot-password]')){showRecoveryStart();return;}
+    if(e.target.closest('[data-back-auth]')){showAuth('login');return;}
+    if(e.target.closest('[data-copy-recovery-code]')){const code=$('#recoveryCodeVisible')?.textContent||'';if(code){try{await navigator.clipboard.writeText(code);toast('تم نسخ رمز التحقق.');}catch(_){window.prompt('انسخ رمز التحقق:',code);}}return;}
     const authModeBtn=e.target.closest('[data-auth-mode]');if(authModeBtn){showAuth(authModeBtn.dataset.authMode);return;}
     if(e.target.closest('[data-logout]')){if(!confirm('تسجيل الخروج من حسابك؟'))return;try{await api('/api/logout',{method:'POST',body:'{}'});state.me=null;syncHeader();toast('تم تسجيل الخروج.');go('home');}catch(err){toast(err.message);}return;}
     if(e.target.closest('[data-close]')){closeModal();return;}
@@ -1108,6 +1137,38 @@
     const slide=e.target.closest('[data-slide]');if(slide){setSlide(Number(slide.dataset.slide));return;}
   });
   document.addEventListener('submit',async e=>{
+    if(e.target.id==='recoveryStartForm'){
+      e.preventDefault();
+      const button=$('#recoveryStartButton');
+      const username=$('#recoveryUsername').value.trim();
+      button.disabled=true;button.textContent='جارٍ إنشاء الرمز...';
+      try{
+        const challenge=await api('/api/recovery/start',{method:'POST',body:JSON.stringify({username})});
+        showRecoveryVerify(username,challenge);
+      }catch(err){toast(err.message);}
+      finally{if($('#recoveryStartButton')){$('#recoveryStartButton').disabled=false;$('#recoveryStartButton').textContent='إنشاء رمز التحقق';}}
+      return;
+    }
+    if(e.target.id==='recoveryVerifyForm'){
+      e.preventDefault();
+      const password=$('#recoveryNewPassword').value;
+      const confirmation=$('#recoveryConfirmPassword').value;
+      if(password!==confirmation){toast('كلمتا المرور غير متطابقتين.');return;}
+      const button=$('#recoveryVerifyButton');
+      button.disabled=true;button.textContent='جارٍ التحقق وتغيير كلمة المرور...';
+      try{
+        const result=await api('/api/recovery/verify',{method:'POST',body:JSON.stringify({
+          username:$('#recoveryVerifyUsername').value,
+          code:$('#recoveryVerifyCode').value,
+          password
+        })});
+        closeModal();await refresh();
+        if(state.me){toast(result.message||'تم تحديث كلمة المرور.');go('account');}
+        else toast('تم تغيير كلمة المرور. سجل الدخول بكلمتك الجديدة.');
+      }catch(err){toast(err.message);}
+      finally{if($('#recoveryVerifyButton')){$('#recoveryVerifyButton').disabled=false;$('#recoveryVerifyButton').textContent='تأكيد وتغيير كلمة المرور';}}
+      return;
+    }
     if(e.target.id==='adminKeyForm'){
       e.preventDefault();
       const key=$('#adminKeyInput').value.trim();
