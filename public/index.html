@@ -518,7 +518,8 @@
   }
   async function setupCallPeer(){
     if(!state.call||!state.callLocalStream)throw new Error('الميكروفون غير جاهز.');
-    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    const iceConfig=await api('/api/chat/call/ice-config');
+    const pc=new RTCPeerConnection({iceServers:iceConfig.iceServers||[{urls:'stun:stun.l.google.com:19302'}]});
     state.callPc=pc;
     state.callLocalStream.getTracks().forEach(track=>pc.addTrack(track,state.callLocalStream));
     pc.onicecandidate=event=>{
