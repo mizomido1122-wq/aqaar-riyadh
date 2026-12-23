@@ -162,6 +162,13 @@
     .property:hover,.feature:hover,.btn:hover{transform:none!important}
   }
 
+    .icon-btn,.chip,.admin-tab,.tutorial-step,.navlinks button{position:relative;isolation:isolate;overflow:hidden}
+  ::selection{background:rgba(224,190,116,.32);color:#fff8e7}
+  ::-webkit-scrollbar{width:10px}
+  ::-webkit-scrollbar-track{background:#09140f}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(#8d7546,#385b45);border:3px solid #09140f;border-radius:20px}
+  .sound-toggle:focus-visible{outline:2px solid rgba(238,207,142,.82);outline-offset:3px}
+
   </style>
 </head>
 <body>
@@ -391,7 +398,7 @@
       osc.frequency.exponentialRampToValueAtTime(kind==='toggle'?1040:390,now+.075);
       filter.type='lowpass';filter.frequency.setValueAtTime(1800,now);
       gain.gain.setValueAtTime(.0001,now);
-      gain.gain.exponentialRampToValueAtTime(kind==='toggle'?.042:.025,now+.012);
+      gain.gain.exponentialRampToValueAtTime(kind==='toggle' ? 0.042 : 0.025,now+.012);
       gain.gain.exponentialRampToValueAtTime(.0001,now+.105);
       osc.connect(filter);filter.connect(gain);gain.connect(siteAudioContext.destination);
       osc.start(now);osc.stop(now+.11);
