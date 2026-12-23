@@ -1,6 +1,7 @@
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
+let chatSchemaReady = false;
 
 function b64url(bytes) {
   let s = '';
@@ -63,6 +64,26 @@ async function currentUser(request, env) {
   if (!row || row.is_blocked) return null;
   return row;
 }
+
+async function ensureChatSchema(env) {
+  if (chatSchemaReady) return;
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS direct_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender_id TEXT NOT NULL,
+      receiver_id TEXT NOT NULL,
+      body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 500),
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+      FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+    )
+  `).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_direct_messages_pair ON direct_messages(sender_id, receiver_id, id DESC)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_direct_messages_inbox ON direct_messages(receiver_id, is_read, id DESC)').run();
+  chatSchemaReady = true;
+}
+
 async function requireUser(request, env) {
   const user = await currentUser(request, env);
   if (!user) return { error: json({ error: 'يلزم تسجيل الدخول بحساب Roblox أولاً.' }, 401) };
@@ -72,6 +93,10 @@ async function requireAdmin(request, env) {
   const auth = await requireUser(request, env);
   if (auth.error) return auth;
   if (!isAdmin(auth.user, env)) return { error: json({ error: 'هذه الصفحة مخصصة للإدارة فقط.' }, 403) };
+  const expectedKey = String(env.ADMIN_PANEL_KEY || '');
+  const suppliedKey = request.headers.get('X-Admin-Key') || '';
+  if (!expectedKey) return { error: json({ error: 'رمز الإدارة غير مضبوط. أضف ADMIN_PANEL_KEY كـ Secret في إعدادات Cloudflare Worker.' }, 503) };
+  if (!constantTimeEqual(suppliedKey, expectedKey)) return { error: json({ error: 'رمز لوحة الإدارة غير صحيح.' }, 403) };
   return auth;
 }
 function cleanText(value, max = 500) {
@@ -393,14 +418,75 @@ async function handleApi(request, env) {
   const buyMatch = path.match(/^\/api\/listings\/(\d+)\/buy$/);
   if (buyMatch && method === 'POST') {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    const listingId = Number(buyMatch[1]);
     try {
-      const result = await env.DB.prepare(
-        `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount)
-         SELECT id, ?, owner_id, price FROM listings WHERE id=? AND status='available'`
-      ).bind(auth.user.roblox_id, Number(buyMatch[1])).run();
-      if (!result.meta.changes) return json({ error: 'هذا العقار غير متاح أو تمت إزالته.' }, 409);
+      const listing = await env.DB.prepare(
+        `SELECT id,owner_id,title,price,status FROM listings WHERE id=? LIMIT 1`
+      ).bind(listingId).first();
+      if (!listing || listing.status !== 'available') return json({ error: 'هذا العقار غير متاح أو تمت إزالته.' }, 409);
+      if (String(listing.owner_id || '') === String(auth.user.roblox_id)) return json({ error: 'لا يمكنك شراء عقارك بنفسك.' }, 400);
+      const buyer = await env.DB.prepare('SELECT balance,is_blocked FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first();
+      if (!buyer || buyer.is_blocked) return json({ error: 'حساب المشتري غير متاح.' }, 403);
+      if (Number(buyer.balance) < Number(listing.price)) return json({ error: 'رصيدك لا يكفي لشراء هذا البيت.' }, 400);
+
+      const trigger = await env.DB.prepare(
+        `SELECT name FROM sqlite_master WHERE type='trigger' AND name='process_transaction_after_insert' LIMIT 1`
+      ).first();
+
+      let created = false;
+      if (trigger) {
+        // The installed database trigger performs the balance changes and notifications.
+        const result = await env.DB.prepare(
+          `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount)
+           SELECT l.id, ?, l.owner_id, l.price
+           FROM listings l JOIN users b ON b.roblox_id=?
+           WHERE l.id=? AND l.status='available' AND COALESCE(l.owner_id,'')<>? AND b.balance>=l.price`
+        ).bind(auth.user.roblox_id,auth.user.roblox_id,listingId,auth.user.roblox_id).run();
+        created = !!result.meta.changes;
+      } else {
+        // Older D1 databases may not have the purchase trigger. Complete all ledger and balance writes atomically here.
+        const results = await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount)
+             SELECT l.id, ?, l.owner_id, l.price
+             FROM listings l JOIN users b ON b.roblox_id=?
+             WHERE l.id=? AND l.status='available' AND COALESCE(l.owner_id,'')<>? AND b.balance>=l.price`
+          ).bind(auth.user.roblox_id,auth.user.roblox_id,listingId,auth.user.roblox_id),
+          env.DB.prepare(
+            `UPDATE users SET balance=balance-(SELECT amount FROM transactions WHERE listing_id=? AND buyer_id=?),updated_at=datetime('now')
+             WHERE roblox_id=? AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
+          ).bind(listingId,auth.user.roblox_id,auth.user.roblox_id,listingId,auth.user.roblox_id),
+          env.DB.prepare(
+            `UPDATE users SET balance=balance+(SELECT amount FROM transactions WHERE listing_id=? AND buyer_id=?),updated_at=datetime('now')
+             WHERE roblox_id=(SELECT seller_id FROM transactions WHERE listing_id=? AND buyer_id=?)
+               AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
+          ).bind(listingId,auth.user.roblox_id,listingId,auth.user.roblox_id,listingId,auth.user.roblox_id),
+          env.DB.prepare(
+            `UPDATE listings SET status='sold',sold_to=?,sold_at=datetime('now')
+             WHERE id=? AND status='available' AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
+          ).bind(auth.user.roblox_id,listingId,listingId,auth.user.roblox_id),
+          env.DB.prepare(
+            `INSERT INTO notifications (roblox_id,kind,title,body)
+             SELECT owner_id,'sale','تم بيع عقارك','تم شراء «'||title||'» بواسطة لاعب آخر. تمت إضافة قيمة البيع إلى رصيدك.'
+             FROM listings WHERE id=? AND owner_id IS NOT NULL AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
+          ).bind(listingId,listingId,auth.user.roblox_id),
+          env.DB.prepare(
+            `INSERT INTO notifications (roblox_id,kind,title,body)
+             SELECT ?,'purchase','تم شراء البيت بنجاح','أصبحت «'||title||'» ضمن عقاراتك. تم خصم قيمة الشراء من رصيدك.'
+             FROM listings WHERE id=? AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
+          ).bind(auth.user.roblox_id,listingId,listingId,auth.user.roblox_id)
+        ]);
+        created = !!results?.[0]?.meta?.changes;
+      }
+      if (!created) return json({ error: 'تعذر إكمال الشراء. قد يكون العقار بيع بالفعل أو تغير الرصيد.' }, 409);
       const fresh = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first();
-      return json({ ok: true, balance: fresh?.balance ?? auth.user.balance, message: 'تم الشراء. تم إرسال إشعار إلى صاحب العقار.' });
+      const seller = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(listing.owner_id).first();
+      return json({
+        ok: true,
+        balance: fresh?.balance ?? 0,
+        message: 'تم الشراء وخصم المبلغ من رصيدك بنجاح.',
+        sellerBalance: seller?.balance ?? null
+      });
     } catch (error) {
       return json({ error: mapError(error) }, 400);
     }
@@ -443,6 +529,79 @@ async function handleApi(request, env) {
     ).bind(Number(removeMatch[1]), auth.user.roblox_id).run();
     if (!result.meta.changes) return json({ error: 'لا يمكن حذف هذا العقار.' }, 400);
     return json({ ok: true });
+  }
+
+  // Private player chat
+  if (path.startsWith('/api/chat/')) {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureChatSchema(env);
+
+    if (path === '/api/chat/contacts' && method === 'GET') {
+      const rows = await env.DB.prepare(
+        `SELECT u.roblox_id,u.username,u.display_name,u.avatar_url,
+          (SELECT body FROM direct_messages m
+           WHERE (m.sender_id=? AND m.receiver_id=u.roblox_id) OR (m.sender_id=u.roblox_id AND m.receiver_id=?)
+           ORDER BY m.id DESC LIMIT 1) AS last_message,
+          (SELECT MAX(m.id) FROM direct_messages m
+           WHERE (m.sender_id=? AND m.receiver_id=u.roblox_id) OR (m.sender_id=u.roblox_id AND m.receiver_id=?)) AS last_id,
+          (SELECT COUNT(*) FROM direct_messages m
+           WHERE m.sender_id=u.roblox_id AND m.receiver_id=? AND m.is_read=0) AS unread
+         FROM users u
+         WHERE u.roblox_id<>? AND u.is_blocked=0
+           AND EXISTS(SELECT 1 FROM direct_messages m
+             WHERE (m.sender_id=? AND m.receiver_id=u.roblox_id) OR (m.sender_id=u.roblox_id AND m.receiver_id=?))
+         ORDER BY last_id DESC LIMIT 50`
+      ).bind(auth.user.roblox_id,auth.user.roblox_id,auth.user.roblox_id,auth.user.roblox_id,auth.user.roblox_id,auth.user.roblox_id,auth.user.roblox_id,auth.user.roblox_id).all();
+      return json({ contacts: rows.results || [] });
+    }
+
+    if (path === '/api/chat/players' && method === 'GET') {
+      const q = cleanText(url.searchParams.get('q') || '', 50);
+      if (q.length < 2) return json({ players: [] });
+      const rows = await env.DB.prepare(
+        `SELECT roblox_id,username,display_name,avatar_url FROM users
+         WHERE roblox_id<>? AND is_blocked=0 AND (username LIKE ? OR display_name LIKE ?)
+         ORDER BY username LIMIT 25`
+      ).bind(auth.user.roblox_id,`%${q}%`,`%${q}%`).all();
+      return json({ players: rows.results || [] });
+    }
+
+    if (path === '/api/chat/messages' && method === 'GET') {
+      const otherId = cleanText(url.searchParams.get('with') || '', 32);
+      if (!/^\d+$/.test(otherId) || otherId === String(auth.user.roblox_id)) return json({ error: 'اختر لاعباً صحيحاً للمحادثة.' }, 400);
+      const other = await env.DB.prepare('SELECT roblox_id,username,display_name,avatar_url FROM users WHERE roblox_id=? AND is_blocked=0').bind(otherId).first();
+      if (!other) return json({ error: 'اللاعب غير موجود أو غير متاح.' }, 404);
+      await env.DB.prepare(
+        'UPDATE direct_messages SET is_read=1 WHERE sender_id=? AND receiver_id=? AND is_read=0'
+      ).bind(otherId,auth.user.roblox_id).run();
+      const rows = await env.DB.prepare(
+        `SELECT id,sender_id,receiver_id,body,is_read,created_at FROM direct_messages
+         WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)
+         ORDER BY id DESC LIMIT 100`
+      ).bind(auth.user.roblox_id,otherId,otherId,auth.user.roblox_id).all();
+      return json({ player: other, messages: (rows.results || []).reverse() });
+    }
+
+    if (path === '/api/chat/send' && method === 'POST') {
+      const body = await readJson(request);
+      const receiverId = cleanText(body.receiverId || '', 32);
+      const message = cleanText(body.message || '', 500);
+      if (!/^\d+$/.test(receiverId) || receiverId === String(auth.user.roblox_id)) return json({ error: 'اختر لاعباً صحيحاً.' }, 400);
+      if (!message) return json({ error: 'اكتب رسالة قبل الإرسال.' }, 400);
+      const receiver = await env.DB.prepare('SELECT roblox_id,username FROM users WHERE roblox_id=? AND is_blocked=0').bind(receiverId).first();
+      if (!receiver) return json({ error: 'هذا اللاعب غير موجود أو محظور.' }, 404);
+      const recent = await env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id=? AND created_at>=datetime('now','-10 seconds')`
+      ).bind(auth.user.roblox_id).first();
+      if (Number(recent?.n || 0) >= 8) return json({ error: 'أرسلت رسائل كثيرة بسرعة. انتظر قليلاً.' }, 429);
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO direct_messages (sender_id,receiver_id,body) VALUES (?,?,?)')
+          .bind(auth.user.roblox_id,receiverId,message),
+        env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
+          .bind(receiverId,'chat','رسالة جديدة',`لديك رسالة جديدة من ${auth.user.display_name || auth.user.username}.`)
+      ]);
+      return json({ ok: true });
+    }
   }
 
   // Admin APIs
@@ -490,6 +649,32 @@ async function handleApi(request, env) {
       return json({ transactions: rows.results || [] });
     }
 
+    if (path === '/api/admin/logs' && method === 'GET') {
+      const rows = await env.DB.prepare(
+        `SELECT m.id,m.delta,m.note,m.created_at,
+          a.username AS admin_name,t.username AS target_name,t.roblox_id AS target_id
+         FROM money_logs m
+         LEFT JOIN users a ON a.roblox_id=m.admin_id
+         LEFT JOIN users t ON t.roblox_id=m.target_id
+         ORDER BY m.id DESC LIMIT 80`
+      ).all();
+      return json({ logs: rows.results || [] });
+    }
+
+    const messageMatch = path.match(/^\/api\/admin\/users\/(\d+)\/message$/);
+    if (messageMatch && method === 'POST') {
+      const targetId = messageMatch[1];
+      const body = await readJson(request);
+      const title = cleanText(body.title || 'رسالة من الإدارة', 80);
+      const message = cleanText(body.message || '', 350);
+      if (!message) return json({ error: 'اكتب نص الرسالة.' }, 400);
+      const target = await env.DB.prepare('SELECT roblox_id FROM users WHERE roblox_id=? AND is_blocked=0').bind(targetId).first();
+      if (!target) return json({ error: 'اللاعب غير موجود أو محظور.' }, 404);
+      await env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
+        .bind(targetId,'admin',title,message).run();
+      return json({ ok: true });
+    }
+
     const moneyMatch = path.match(/^\/api\/admin\/users\/(\d+)\/balance$/);
     if (moneyMatch && method === 'POST') {
       const targetId = moneyMatch[1];
@@ -512,14 +697,24 @@ async function handleApi(request, env) {
     const reviewMatch = path.match(/^\/api\/admin\/listings\/(\d+)\/review$/);
     if (reviewMatch && method === 'POST') {
       const body = await readJson(request);
-      const status = body.status === 'available' ? 'available' : body.status === 'rejected' ? 'rejected' : null;
-      if (!status) return json({ error: 'قرار المراجعة غير صحيح.' }, 400);
-      const row = await env.DB.prepare('SELECT owner_id,title FROM listings WHERE id=? AND status=\'pending\'').bind(Number(reviewMatch[1])).first();
-      if (!row) return json({ error: 'طلب العقار غير موجود أو تمت مراجعته.' }, 404);
-      const result = await env.DB.prepare('UPDATE listings SET status=? WHERE id=? AND status=\'pending\'').bind(status,Number(reviewMatch[1])).run();
-      if (!result.meta.changes) return json({ error: 'تعذر تحديث العقار.' }, 409);
-      if (row.owner_id) await env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
-        .bind(row.owner_id,'listing',status==='available'?'تمت الموافقة على عقارك':'تم رفض إعلان العقار',status==='available'?`تم نشر «${row.title}» وأصبح متاحاً للاعبين.`:`لم تتم الموافقة على «${row.title}». راجع بيانات الصورة والوصف.`).run();
+      const status = ['available','rejected','removed'].includes(body.status) ? body.status : null;
+      if (!status) return json({ error: 'حالة العقار المطلوبة غير صحيحة.' }, 400);
+      const listingId = Number(reviewMatch[1]);
+      const row = await env.DB.prepare('SELECT owner_id,title,status FROM listings WHERE id=?').bind(listingId).first();
+      if (!row) return json({ error: 'العقار غير موجود.' }, 404);
+      const transitions = { pending:['available','rejected'], available:['removed'], rejected:['available','removed'], removed:['available'] };
+      if (!(transitions[row.status] || []).includes(status)) return json({ error: 'لا يمكن تغيير حالة العقار من وضعه الحالي.' }, 409);
+      const result = await env.DB.prepare('UPDATE listings SET status=? WHERE id=? AND status=?').bind(status,listingId,row.status).run();
+      if (!result.meta.changes) return json({ error: 'تغيرت حالة العقار. حدّث القائمة وحاول مجدداً.' }, 409);
+      if (row.owner_id) {
+        const notice = status === 'available'
+          ? { title:'تم نشر عقارك', body:`أصبح «${row.title}» متاحاً للاعبين في السوق.` }
+          : status === 'rejected'
+            ? { title:'تم رفض إعلان العقار', body:`لم تتم الموافقة على «${row.title}». راجع بيانات الصورة والوصف.` }
+            : { title:'تم تحديث إعلان عقارك', body:`تم إخفاء «${row.title}» من السوق بواسطة الإدارة.` };
+        await env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
+          .bind(row.owner_id,'listing',notice.title,notice.body).run();
+      }
       return json({ ok: true });
     }
 
