@@ -71,11 +71,13 @@ CREATE TABLE IF NOT EXISTS transactions (
   buyer_id TEXT NOT NULL,
   seller_id TEXT,
   amount INTEGER NOT NULL CHECK(amount > 0),
+  purchase_token TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY(listing_id) REFERENCES listings(id),
   FOREIGN KEY(buyer_id) REFERENCES users(roblox_id),
   FOREIGN KEY(seller_id) REFERENCES users(roblox_id)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_purchase_token ON transactions(purchase_token);
 
 CREATE TABLE IF NOT EXISTS notifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
