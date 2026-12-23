@@ -668,10 +668,19 @@ async function handleApi(request, env) {
          JOIN direct_messages m ON m.audio_id=a.id
          WHERE a.id=? AND (m.sender_id=? OR m.receiver_id=?) LIMIT 1`
       ).bind(Number(voiceFileMatch[1]),auth.user.roblox_id,auth.user.roblox_id).first();
-      if (!audio) return new Response('Not found', { status: 404 });
-      return new Response(audio.audio_data, {
+      if (!audio || !audio.audio_data) return new Response('Not found', { status: 404 });
+      // D1 returns BLOB columns as a JavaScript number array. Convert back to bytes
+      // before returning the media stream; passing the array directly creates text.
+      const audioBytes = audio.audio_data instanceof ArrayBuffer
+        ? new Uint8Array(audio.audio_data)
+        : ArrayBuffer.isView(audio.audio_data)
+          ? new Uint8Array(audio.audio_data.buffer, audio.audio_data.byteOffset, audio.audio_data.byteLength)
+          : new Uint8Array(audio.audio_data);
+      if (!audioBytes.byteLength) return new Response('Audio is empty', { status: 404 });
+      return new Response(audioBytes, {
         headers: {
           'Content-Type': audio.content_type || 'audio/webm',
+          'Content-Length': String(audioBytes.byteLength),
           'Cache-Control': 'private, no-store',
           'X-Content-Type-Options': 'nosniff',
           'Content-Disposition': 'inline'
