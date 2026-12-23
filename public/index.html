@@ -252,6 +252,24 @@
   .admin-unlock{max-width:520px;margin:18px auto;text-align:right}
   .admin-unlock input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0b1a14;color:var(--white);margin:10px 0}
   .admin-log-table{min-width:650px}
+  .chat-header-copy{min-width:0;flex:1}
+  .chat-header-actions{margin-right:auto;display:flex;gap:7px;flex-wrap:wrap}
+  .chat-record-btn{white-space:nowrap}
+  .chat-audio-message{display:block;width:min(280px,100%);height:38px;margin:7px 0 2px;accent-color:#d8bd7f}
+  .voice-call-overlay{position:fixed;inset:0;z-index:130;background:rgba(2,9,5,.82);backdrop-filter:blur(12px);display:grid;place-items:center;padding:18px}
+  .voice-call-overlay.hidden{display:none!important}
+  .voice-call-card{width:min(420px,100%);padding:30px 24px 22px;text-align:center;border:1px solid rgba(234,203,131,.32);border-radius:26px;background:linear-gradient(145deg,#18352a,#0b1c14);box-shadow:0 32px 100px #000a,0 0 50px rgba(207,169,92,.12);animation:modal-pop .3s var(--ease-premium) both}
+  .voice-call-pulse{width:88px;height:88px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#e4c47b,#98713a);color:#12271b;font-size:34px;box-shadow:0 0 0 12px rgba(226,194,122,.08),0 0 0 25px rgba(226,194,122,.035);animation:call-pulse 1.8s infinite}
+  .voice-call-card h2{font-family:'Alexandria';font-size:22px;margin:8px 0}
+  .voice-call-card p{font-size:11px;line-height:1.9}
+  .voice-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
+  .voice-call-note{font-size:9px!important;color:#8fa397}
+  .call-danger{background:#a8443d!important;color:#fff!important}
+  .call-success{background:#b7d6a9!important;color:#173126!important}
+  .chat-audio-message::-webkit-media-controls-panel{background:#e5d19a}
+  @keyframes call-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 12px rgba(226,194,122,.08),0 0 0 25px rgba(226,194,122,.035)}50%{transform:scale(1.05);box-shadow:0 0 0 18px rgba(226,194,122,.06),0 0 0 34px rgba(226,194,122,.025)}}
+  @media(max-width:650px){.chat-header{align-items:flex-start;flex-wrap:wrap}.chat-header-actions{width:100%;margin-right:54px}.chat-compose{flex-wrap:wrap}.chat-compose textarea{flex-basis:100%}.chat-compose button{flex:1}.voice-call-card{padding:26px 18px}}
+
   @media(max-width:760px){.chat-layout{grid-template-columns:1fr}.chat-sidebar{min-height:auto;border-left:0;border-bottom:1px solid var(--line)}.chat-contact-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:170px}.chat-main{min-height:520px}.chat-messages{min-height:330px}.chat-bubble{max-width:88%}.mobile-nav button{min-width:0;flex:1;font-size:8px;padding:5px 1px}.mobile-nav button span{font-size:16px}}
   </style>
 </head>
@@ -290,10 +308,11 @@
         <div id="chatPlayerResults" class="chat-contact-list chat-search-results"><div class="chat-hint">اكتب حرفين على الأقل للبحث.</div></div>
       </aside>
       <section class="chat-main">
-        <div id="chatHeader" class="chat-header"><div class="chat-placeholder-avatar">♧</div><div><b>محادثات عقار الرياض</b><small>اختر لاعباً من القائمة لبدء الدردشة</small></div></div>
+        <div id="chatHeader" class="chat-header"><div class="chat-placeholder-avatar">♧</div><div class="chat-header-copy"><b>محادثات عقار الرياض</b><small>اختر لاعباً من القائمة لبدء الدردشة</small></div><div class="chat-header-actions"><button id="chatCallButton" class="btn btn-outline btn-small" disabled type="button" data-start-call>اتصال صوتي</button></div></div>
         <div id="chatMessages" class="chat-messages"><div class="chat-welcome"><span>✦</span><b>أهلاً بك في الشات</b><p>اختر لاعباً من القائمة أو ابحث عن لاعب لبدء محادثة خاصة.</p></div></div>
         <form id="chatSendForm" class="chat-compose">
-          <textarea id="chatMessageInput" maxlength="500" rows="1" placeholder="اكتب رسالتك..." disabled required></textarea>
+          <textarea id="chatMessageInput" maxlength="500" rows="1" placeholder="اكتب رسالتك..." disabled></textarea>
+          <button id="chatRecordVoice" class="btn btn-outline chat-record-btn" type="button" disabled>🎙 تسجيل صوتي</button>
           <button id="chatSendButton" class="btn btn-gold" type="submit" disabled>إرسال ↗</button>
         </form>
       </section>
@@ -309,13 +328,24 @@
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© <span id="yearNow"></span> عقار الرياض. منصة مجتمعية لماب روبلوكس.</span><span>ليست خدمة عقارية حقيقية ولا تمثل Roblox Corporation.</span><span>العملة افتراضية داخل الموقع فقط.</span><span><a href="/privacy.html">الخصوصية</a> · <a href="/terms.html">الشروط</a></span></div></footer>
 <nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button></nav>
+<div id="voiceCallOverlay" class="voice-call-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="voiceCallName">
+  <div class="voice-call-card">
+    <div class="voice-call-pulse"><span>♫</span></div>
+    <span id="voiceCallStateLabel" class="section-kicker">مكالمة صوتية</span>
+    <h2 id="voiceCallName">مكالمة</h2>
+    <p id="voiceCallStatus" class="muted">جارٍ الاتصال...</p>
+    <audio id="remoteCallAudio" autoplay playsinline></audio>
+    <div id="voiceCallActions" class="voice-call-actions"></div>
+    <p class="voice-call-note">استخدم الميكروفون بعد منح المتصفح الإذن. لا تتم مشاركة الكاميرا.</p>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="modalBackdrop" class="modal-backdrop"><div class="modal"><div class="modal-head"><h3 id="modalTitle">التفاصيل</h3><button class="close" data-close aria-label="إغلاق">✕</button></div><div id="modalBody"></div></div></div>
 <script>
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:''};
+  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -421,11 +451,20 @@
     try{
       const d=await api(`/api/chat/messages?with=${encodeURIComponent(state.chatWith.id)}`);
       state.chatWith={id:d.player.roblox_id,name:d.player.display_name||d.player.username,username:d.player.username,avatar:d.player.avatar_url||''};
-      $('#chatHeader').innerHTML=`<img src="${esc(state.chatWith.avatar)}" alt=""><div><b>${esc(state.chatWith.name)}</b><small>@${esc(state.chatWith.username)}</small></div>`;
+      $('#chatHeader').innerHTML=`<img src="${esc(state.chatWith.avatar)}" alt=""><div class="chat-header-copy"><b>${esc(state.chatWith.name)}</b><small>@${esc(state.chatWith.username)}</small></div><div class="chat-header-actions"><button id="chatCallButton" class="btn btn-outline btn-small" type="button" data-start-call ${state.call?'disabled':''}>اتصال صوتي</button></div>`;
       const box=$('#chatMessages');
-      box.innerHTML=d.messages.length?d.messages.map(m=>`<div class="chat-bubble ${String(m.sender_id)===String(state.me.roblox_id)?'mine':''}">${esc(m.body)}<time>${esc(m.created_at||'')}</time></div>`).join(''):'<div class="chat-welcome"><span>✦</span><b>ابدأ الحديث</b><p>أرسل أول رسالة لهذا اللاعب.</p></div>';
-      box.scrollTop=box.scrollHeight;
-      $('#chatMessageInput').disabled=false;$('#chatSendButton').disabled=false;
+      const signature=`${state.chatWith.id}:${d.messages.map(m=>m.id).join(',')}`;
+      if(box.dataset.signature!==signature){
+        box.innerHTML=d.messages.length?d.messages.map(m=>{
+          const mine=String(m.sender_id)===String(state.me.roblox_id);
+          const audio=m.message_type==='audio'&&m.audio_id? `<audio class="chat-audio-message" controls preload="none" src="/api/chat/voice/${Number(m.audio_id)}"></audio><small class="muted">${Number(m.audio_duration||0)} ثانية</small>`:'';
+          return `<div class="chat-bubble ${mine?'mine':''}">${m.message_type==='audio'?'رسالة صوتية':esc(m.body)}${audio}<time>${esc(m.created_at||'')}</time></div>`;
+        }).join(''):'<div class="chat-welcome"><span>✦</span><b>ابدأ الحديث</b><p>أرسل أول رسالة لهذا اللاعب.</p></div>';
+        box.dataset.signature=signature;
+        box.scrollTop=box.scrollHeight;
+      }
+      $('#chatMessageInput').disabled=false;$('#chatSendButton').disabled=false;$('#chatRecordVoice').disabled=false;
+      const callButton=$('#chatCallButton');if(callButton)callButton.disabled=!!state.call;
       $$('#chatContacts .chat-contact').forEach(el=>el.classList.toggle('active',el.dataset.chatUser===String(state.chatWith.id)));
     }catch(e){$('#chatMessages').innerHTML=`<div class="chat-hint">${esc(e.message)}</div>`;}
   }
@@ -441,6 +480,193 @@
     await loadChatMessages();
     await loadChatContacts();
     $('#chatMessageInput').focus();
+  }
+  function setCallOverlay(title,status,mode='ringing'){
+    $('#voiceCallName').textContent=title||'مكالمة صوتية';
+    $('#voiceCallStatus').textContent=status||'';
+    $('#voiceCallStateLabel').textContent=mode==='incoming'?'مكالمة واردة':mode==='active'?'مكالمة صوتية':'جارٍ الاتصال';
+    $('#voiceCallOverlay').classList.remove('hidden');
+    const actions=$('#voiceCallActions');
+    if(mode==='incoming'){
+      actions.innerHTML='<button class="btn call-success" type="button" data-call-accept>قبول المكالمة</button><button class="btn call-danger" type="button" data-call-reject>رفض</button>';
+    }else if(mode==='active'){
+      actions.innerHTML=`<button class="btn btn-outline" type="button" data-call-mute>${state.callMuted?'تشغيل الميكروفون':'كتم الميكروفون'}</button><button class="btn call-danger" type="button" data-call-end>إنهاء المكالمة</button>`;
+    }else{
+      actions.innerHTML='<button class="btn call-danger" type="button" data-call-end>إلغاء الاتصال</button>';
+    }
+  }
+  function clearCallLocal(){
+    if(state.callPc){try{state.callPc.onicecandidate=null;state.callPc.ontrack=null;state.callPc.close();}catch(_){}}
+    state.callPc=null;
+    if(state.callLocalStream)state.callLocalStream.getTracks().forEach(t=>t.stop());
+    state.callLocalStream=null;
+    const audio=$('#remoteCallAudio');if(audio){audio.pause();audio.srcObject=null;}
+    state.call=null;state.callLastSignal=0;state.callMuted=false;state.callPolling=false;
+    $('#voiceCallOverlay').classList.add('hidden');
+    const callButton=$('#chatCallButton');if(callButton)callButton.disabled=!state.chatWith;
+    $('#voiceCallActions').innerHTML='';
+  }
+  async function endVoiceCall(notify=true){
+    const call=state.call;
+    if(call&&notify){try{await api(`/api/chat/call/${encodeURIComponent(call.id)}/end`,{method:'POST',body:'{}'});}catch(_){}}
+    clearCallLocal();
+    if(call&&notify)toast('تم إنهاء المكالمة.');
+  }
+  async function sendCallSignal(type,payload){
+    if(!state.call)return;
+    await api(`/api/chat/call/${encodeURIComponent(state.call.id)}/signal`,{method:'POST',body:JSON.stringify({type,payload:JSON.stringify(payload)})});
+  }
+  async function setupCallPeer(){
+    if(!state.call||!state.callLocalStream)throw new Error('الميكروفون غير جاهز.');
+    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    state.callPc=pc;
+    state.callLocalStream.getTracks().forEach(track=>pc.addTrack(track,state.callLocalStream));
+    pc.onicecandidate=event=>{
+      if(event.candidate&&state.call){sendCallSignal('ice',event.candidate.toJSON()).catch(()=>{});}
+    };
+    pc.ontrack=event=>{
+      const remote=$('#remoteCallAudio');
+      if(remote){remote.srcObject=event.streams[0]||new MediaStream([event.track]);remote.play().catch(()=>toast('اضغط على الصفحة لتفعيل صوت الطرف الآخر.'));}
+      if(state.call)setCallOverlay(state.call.name,'المكالمة متصلة الآن.','active');
+    };
+    pc.onconnectionstatechange=()=>{
+      if(!state.call)return;
+      if(['failed','disconnected'].includes(pc.connectionState))$('#voiceCallStatus').textContent='الاتصال ضعيف أو انقطع. نحاول إعادة الاتصال...';
+      if(pc.connectionState==='connected')$('#voiceCallStatus').textContent='المكالمة متصلة الآن.';
+    };
+  }
+  async function startVoiceCall(){
+    if(!state.chatWith){toast('اختر لاعباً أولاً.');return;}
+    if(state.call){toast('لديك مكالمة نشطة بالفعل.');return;}
+    if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){toast('المتصفح لا يدعم المكالمات الصوتية. استخدم Chrome أو Edge عبر HTTPS.');return;}
+    try{
+      state.callLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      const invite=await api('/api/chat/call/invite',{method:'POST',body:JSON.stringify({receiverId:state.chatWith.id})});
+      state.call={id:invite.callId,role:'caller',phase:'ringing',name:state.chatWith.name,username:state.chatWith.username,avatar:state.chatWith.avatar||''};
+      state.callLastSignal=0;
+      setCallOverlay(state.call.name,'يرن هاتف اللاعب، ننتظر الرد...','ringing');
+      await setupCallPeer();
+      const offer=await state.callPc.createOffer();
+      await state.callPc.setLocalDescription(offer);
+      await sendCallSignal('offer',state.callPc.localDescription.toJSON());
+      if(state.call)state.call.startedAt=Date.now();
+    }catch(e){
+      if(state.call){await endVoiceCall(true);}else{if(state.callLocalStream)state.callLocalStream.getTracks().forEach(t=>t.stop());state.callLocalStream=null;}
+      toast(e.message||'تعذر بدء المكالمة. تحقق من إذن الميكروفون.');
+    }
+  }
+  async function acceptVoiceCall(){
+    if(!state.call||state.call.role!=='callee'||state.call.phase!=='incoming')return;
+    const call=state.call;
+    try{
+      await api(`/api/chat/call/${encodeURIComponent(call.id)}/accept`,{method:'POST',body:'{}'});
+      call.phase='active';
+      state.callLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      await setupCallPeer();
+      setCallOverlay(call.name,'تم قبول المكالمة. جارٍ الاتصال...','active');
+      await pollVoiceCall();
+    }catch(e){try{await api(`/api/chat/call/${encodeURIComponent(call.id)}/reject`,{method:'POST',body:'{}'});}catch(_){}clearCallLocal();toast(e.message||'تعذر تشغيل الميكروفون.');}
+  }
+  async function rejectVoiceCall(){
+    if(!state.call)return;
+    const call=state.call;
+    try{await api(`/api/chat/call/${encodeURIComponent(call.id)}/reject`,{method:'POST',body:'{}'});}catch(_){}
+    clearCallLocal();toast('تم رفض المكالمة.');
+  }
+  async function handleCallSignal(signal){
+    if(!state.call||!state.callPc)return;
+    const payload=JSON.parse(signal.payload||'{}');
+    if(signal.signal_type==='offer'){
+      if(state.call.role!=='callee')return;
+      await state.callPc.setRemoteDescription(payload);
+      const answer=await state.callPc.createAnswer();
+      await state.callPc.setLocalDescription(answer);
+      await sendCallSignal('answer',state.callPc.localDescription.toJSON());
+      state.call.phase='active';
+      setCallOverlay(state.call.name,'جارٍ توصيل الصوت...','active');
+    }else if(signal.signal_type==='answer'){
+      if(state.call.role!=='caller'||state.callPc.remoteDescription)return;
+      await state.callPc.setRemoteDescription(payload);
+      setCallOverlay(state.call.name,'تم الرد على مكالمتك...','active');
+    }else if(signal.signal_type==='ice'){
+      try{await state.callPc.addIceCandidate(payload);}catch(_){}
+    }
+  }
+  async function pollVoiceCall(){
+    if(!state.call||state.callPolling)return;
+    state.callPolling=true;
+    try{
+      const call=state.call;
+      const d=await api(`/api/chat/call/${encodeURIComponent(call.id)}/state?after=${state.callLastSignal}`);
+      if(!state.call||state.call.id!==call.id)return;
+      if(['ended','rejected','expired'].includes(d.status)){
+        clearCallLocal();
+        toast(d.status==='rejected'?'رفض اللاعب المكالمة.':d.status==='expired'?'لم يتم الرد على المكالمة.':'انتهت المكالمة.');
+        return;
+      }
+      if(d.status==='active'&&call.phase==='ringing'){
+        call.phase='active';setCallOverlay(call.name,'تم الرد. جارٍ توصيل الصوت...','active');
+      }
+      for(const sig of d.signals||[]){
+        state.callLastSignal=Math.max(state.callLastSignal,Number(sig.id)||0);
+        await handleCallSignal(sig);
+      }
+    }catch(e){if(state.call&&e.message.includes('المكالمة غير نشطة'))clearCallLocal();}
+    finally{state.callPolling=false;}
+  }
+  async function pollIncomingCalls(){
+    if(!state.me||state.call||state.page==='')return;
+    try{
+      const d=await api('/api/chat/call/incoming');
+      if(state.call||!d.calls?.length)return;
+      const c=d.calls[0];
+      state.call={id:c.call_id,role:'callee',phase:'incoming',name:c.display_name||c.username,username:c.username,avatar:c.avatar_url||''};
+      setCallOverlay(state.call.name,'يتصل بك الآن. يمكنك قبول المكالمة أو رفضها.','incoming');
+    }catch(_){}
+  }
+  async function toggleCallMute(){
+    if(!state.callLocalStream)return;
+    state.callMuted=!state.callMuted;
+    state.callLocalStream.getAudioTracks().forEach(track=>track.enabled=!state.callMuted);
+    setCallOverlay(state.call.name,state.callMuted?'الميكروفون مكتوم.':'المكالمة متصلة الآن.','active');
+  }
+  async function toggleVoiceRecording(){
+    if(!state.chatWith){toast('اختر لاعباً أولاً.');return;}
+    if(state.call){toast('أنه المكالمة قبل تسجيل رسالة صوتية.');return;}
+    const button=$('#chatRecordVoice');
+    if(state.voiceRecorder&&state.voiceRecorder.state==='recording'){
+      button.disabled=true;button.textContent='جارٍ تجهيز التسجيل...';state.voiceRecorder.stop();return;
+    }
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('متصفحك لا يدعم تسجيل الصوت. استخدم Chrome أو Edge عبر HTTPS.');return;}
+    try{
+      state.voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
+      const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
+      state.voiceRecorder=new MediaRecorder(state.voiceStream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+      state.voiceChunks=[];state.voiceStartedAt=Date.now();
+      state.voiceRecorder.ondataavailable=event=>{if(event.data?.size)state.voiceChunks.push(event.data);};
+      state.voiceRecorder.onerror=()=>toast('تعذر تسجيل الصوت.');
+      state.voiceRecorder.onstop=async()=>{
+        const duration=Math.max(1,Math.min(60,Math.round((Date.now()-state.voiceStartedAt)/1000)));
+        const blob=new Blob(state.voiceChunks,{type:state.voiceRecorder.mimeType||'audio/webm'});
+        state.voiceStream?.getTracks().forEach(t=>t.stop());state.voiceStream=null;
+        state.voiceRecorder=null;state.voiceChunks=[];
+        button.disabled=false;button.textContent='🎙 تسجيل صوتي';
+        if(!blob.size){toast('التسجيل فارغ.');return;}
+        try{
+          const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
+          const file=new File([blob],`voice.${ext}`,{type:blob.type});
+          const form=new FormData();form.append('audio',file,file.name);form.append('receiverId',state.chatWith.id);form.append('duration',String(duration));
+          await api('/api/chat/voice',{method:'POST',body:form});
+          toast('تم إرسال الرسالة الصوتية.');
+          await loadChatMessages();await loadChatContacts();
+        }catch(e){toast(e.message);}
+      };
+      state.voiceRecorder.start(250);
+      button.textContent='■ إيقاف وإرسال';
+      button.classList.add('call-danger');
+      setTimeout(()=>{if(state.voiceRecorder?.state==='recording')state.voiceRecorder.stop();button.classList.remove('call-danger');},60000);
+    }catch(e){state.voiceStream?.getTracks().forEach(t=>t.stop());state.voiceStream=null;toast('اسمح للمتصفح باستخدام الميكروفون لتسجيل الصوت.');}
   }
   function renderAdminUnlock(message=''){
     $('#adminContent').innerHTML=`<div class="panel admin-unlock"><span class="section-kicker">حماية إضافية</span><h2>فتح لوحة الإدارة</h2><p class="muted">أدخل رمز الإدارة الذي ضبطته في Cloudflare Worker. هذا الرمز لا يُحفظ في ملفات الموقع العامة.</p>${message?`<div class="notice-box">${esc(message)}</div>`:''}<form id="adminKeyForm"><label for="adminKeyInput">رمز الإدارة</label><input id="adminKeyInput" type="password" autocomplete="current-password" required placeholder="أدخل الرمز السري"><button class="btn btn-gold" type="submit">فتح لوحة الإدارة</button></form></div>`;
@@ -546,6 +772,12 @@
     const block=e.target.closest('[data-block]');if(block){const blocked=block.dataset.blocked==='1';if(!confirm(blocked?'تأكيد حظر هذا اللاعب؟':'تأكيد فك الحظر؟'))return;try{await api(`/api/admin/users/${block.dataset.block}/block`,{method:'POST',body:JSON.stringify({blocked})});toast(blocked?'تم حظر اللاعب.':'تم فك الحظر.');await loadAdminTab();}catch(err){toast(err.message);}return;}
     const tab=e.target.closest('[data-admin-tab]');if(tab){state.adminTab=tab.dataset.adminTab;await loadAdminTab();return;}
     if(e.target.closest('#adminLockBtn')){state.adminKey='';try{sessionStorage.removeItem('aqaar-admin-key');}catch(_){}renderAdminUnlock();return;}
+    if(e.target.closest('[data-start-call]')){await startVoiceCall();return;}
+    if(e.target.closest('[data-call-accept]')){await acceptVoiceCall();return;}
+    if(e.target.closest('[data-call-reject]')){await rejectVoiceCall();return;}
+    if(e.target.closest('[data-call-end]')){await endVoiceCall(true);return;}
+    if(e.target.closest('[data-call-mute]')){await toggleCallMute();return;}
+    if(e.target.closest('#chatRecordVoice')){await toggleVoiceRecording();return;}
     const chatUser=e.target.closest('[data-chat-user]');if(chatUser){await openChatPlayer(chatUser);return;}
     const read=e.target.closest('[data-read]');if(read){try{await api(`/api/notifications/${read.dataset.read}/read`,{method:'POST',body:'{}'});await loadNotifications();}catch(err){toast(err.message);}return;}
     const removeListing=e.target.closest('[data-remove-listing]');if(removeListing){if(!confirm('تأكيد حذف إعلان هذا العقار؟'))return;try{await api(`/api/listings/${removeListing.dataset.removeListing}/remove`,{method:'POST',body:'{}'});toast('تم حذف الإعلان.');await loadAccount();}catch(err){toast(err.message);}return;}
@@ -691,6 +923,8 @@
   // Refresh published listings so new offers appear without a manual page reload.
   setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();}catch(_){}},15000);
   setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
+  setInterval(async()=>{if(state.call)await pollVoiceCall();else await pollIncomingCalls();},1200);
+  setInterval(async()=>{if(state.call?.phase==='active'){try{await api(`/api/chat/call/${encodeURIComponent(state.call.id)}/heartbeat`,{method:'POST',body:'{}'});}catch(_){await endVoiceCall(false);}}},25000);
 })();
 </script>
 </body>
