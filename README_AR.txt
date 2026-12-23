@@ -28,11 +28,11 @@
 الإعداد:
 1) قاعدة D1 باسم aqaar-riyadh-db ورقم Database ID الصحيح في wrangler.toml.
 2) في D1 Console شغّل محتوى schema.sql كاملاً مرة واحدة. يجب أن يتضمن جدول local_accounts.
-3) انشر من GitHub/Cloudflare Workers Builds.
-4) أضف Secret باسم ADMIN_PANEL_KEY من Cloudflare Worker > Settings > Variables and Secrets. الصق رمز الإدارة الذي تم إنشاؤه لك، ولا تضعه في GitHub أو داخل wrangler.toml أو ترسله لأي شخص.
-5) افتح الموقع وسجل الدخول بأي حساب عقار الرياض، ثم اضغط «الإدارة» من الشريط العلوي أو قائمة الجوال. أدخل ADMIN_PANEL_KEY لفتح لوحة الإدارة؛ كل طلبات الإدارة تتحقق من الرمز في الخادم.
+3) انشر المشروع من GitHub/Cloudflare Workers Builds.
+4) سجل الدخول إلى عقار الرياض ثم اضغط «الإدارة» من الشريط العلوي أو قائمة الجوال. أدخل رمز الإدارة الذي استلمته لفتح اللوحة. لا تحتاج إلى إضافة ADMIN_USER_IDS أو ADMIN_PANEL_KEY في Cloudflare.
+5) يتم التحقق من رمز الإدارة في الخادم باستخدام بصمة SHA-256؛ لا تضع الرمز نفسه في GitHub أو داخل ملفات المشروع، ولا تشاركه مع أي شخص.
 6) الشات ينشئ جدول direct_messages تلقائياً عند أول استخدام، ويمكن أيضاً أن يبقى ضمن schema.sql للتثبيت الجديد. جدول transactions يضيف purchase_token تلقائياً عند أول محاولة شراء لحماية الرصيد من الخصم المكرر.
-7) بعد نشر الموقع على نطاقك النهائي، افتح Google Search Console وأضف النطاق وتحقق من ملكيته، ثم أرسل خريطة الموقع من الرابط https://YOUR-DOMAIN/sitemap.xml واطلب فهرسة الصفحة الرئيسية. يستبدل Worker عنوان YOUR-DOMAIN تلقائياً عند تشغيل robots.txt وsitemap.xml ووسوم canonical.
+7) بعد نشر الموقع على نطاقك النهائي، افتح Google Search Console وأضف النطاق وتحقق من ملكيته، ثم أرسل خريطة الموقع من الرابط https://YOUR-DOMAIN/sitemap.xml واطلب فهرسة الصفحة الرئيسية.
 8) الأموال نقاط افتراضية داخل الموقع فقط، وليست أموالاً حقيقية أو Robux.
 
 ملاحظات:
