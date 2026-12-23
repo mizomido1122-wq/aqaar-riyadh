@@ -289,6 +289,125 @@
   @media(max-width:650px){.chat-header{align-items:flex-start;flex-wrap:wrap}.chat-header-actions{width:100%;margin-right:54px}.chat-compose{flex-wrap:wrap}.chat-compose textarea{flex-basis:100%}.chat-compose button{flex:1}.voice-call-card{padding:26px 18px}}
 
   @media(max-width:760px){.chat-layout{grid-template-columns:1fr}.chat-sidebar{min-height:auto;border-left:0;border-bottom:1px solid var(--line)}.chat-contact-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:170px}.chat-main{min-height:520px}.chat-messages{min-height:330px}.chat-bubble{max-width:88%}.mobile-nav button{min-width:0;flex:1;font-size:8px;padding:5px 1px}.mobile-nav button span{font-size:16px}}
+  
+  /* Discord-inspired direct messages: scoped to the chat screen only */
+  #view-chat .page-heading{padding:18px 0 14px}
+  #view-chat .page-heading .section-kicker{color:#949ba4}
+  #view-chat .page-heading h1{font-size:24px}
+  #view-chat .page-heading p{color:#949ba4}
+  #view-chat .chat-layout.panel{
+    grid-template-columns:290px minmax(0,1fr);gap:0;padding:0;overflow:hidden;
+    height:min(780px,calc(100vh - 230px));min-height:610px;
+    background:#313338;border:1px solid #232428;border-radius:14px;
+    color:#dbdee1;box-shadow:0 20px 55px rgba(0,0,0,.24)
+  }
+  #view-chat .chat-sidebar{
+    min-height:0;height:100%;overflow:hidden;padding:14px 12px;
+    background:#2b2d31;border-left:1px solid #1f2023;display:flex;flex-direction:column
+  }
+  #view-chat .chat-side-top{display:flex;align-items:center;gap:10px;padding:7px 8px 16px;border-bottom:1px solid #3b3d44;margin-bottom:13px}
+  #view-chat .chat-side-logo{width:36px;height:36px;border-radius:12px;background:#5865f2;color:#fff;display:grid;place-items:center;font-family:'Alexandria';font-weight:900;font-size:20px}
+  #view-chat .chat-side-brand{display:grid;gap:2px;min-width:0;flex:1}
+  #view-chat .chat-side-brand b{font-size:13px;color:#f2f3f5}
+  #view-chat .chat-side-brand small{font-size:10px;color:#949ba4}
+  #view-chat .chat-side-caption{font-size:9px;font-weight:800;letter-spacing:1px;color:#949ba4}
+  #view-chat .chat-contact-filter-wrap{height:36px;display:flex;align-items:center;gap:7px;padding:0 10px;background:#1e1f22;border-radius:7px;color:#949ba4;margin:0 2px 18px}
+  #view-chat .chat-contact-filter-wrap .chat-search{border:0;background:transparent;padding:7px 0;height:100%;font-size:11px}
+  #view-chat .chat-section-title{margin:0 5px 8px;color:#949ba4;font-size:10px;letter-spacing:.5px}
+  #view-chat .chat-section-title .muted{font-size:9px;color:#777d86}
+  #view-chat #chatContacts{flex:1;min-height:75px;max-height:none;overflow:auto;display:flex;flex-direction:column;gap:3px;margin-bottom:14px}
+  #view-chat .chat-contact{
+    min-height:54px;width:100%;gap:10px;text-align:right;padding:7px 9px;
+    border:0;border-radius:8px;background:transparent;color:#dbdee1;transition:background .15s
+  }
+  #view-chat .chat-contact:hover{background:#35373c}
+  #view-chat .chat-contact.active{background:#404249}
+  #view-chat .chat-contact img{width:38px;height:38px;border-radius:50%;background:#41444b}
+  #view-chat .chat-contact-copy{gap:4px}
+  #view-chat .chat-contact-copy b{font-size:11px;color:#f2f3f5}
+  #view-chat .chat-contact-copy small{font-size:9px;color:#949ba4}
+  #view-chat .chat-unread{background:#ed4245;color:#fff;min-width:19px;font-size:9px}
+  #view-chat .chat-search-title{margin:0 5px 8px}
+  #view-chat #chatPlayerSearch{height:36px;background:#1e1f22;border:0;border-radius:7px;padding:8px 10px}
+  #view-chat #chatPlayerResults{max-height:125px;overflow:auto;display:flex;flex-direction:column;gap:3px}
+  #view-chat .chat-hint{color:#949ba4;font-size:10px;padding:10px 7px}
+  #view-chat .chat-main{min-height:0;height:100%;background:#313338}
+  #view-chat .chat-header{
+    min-height:68px;padding:12px 20px;background:#313338;border-bottom:1px solid #232428;gap:12px
+  }
+  #view-chat .chat-header img,#view-chat .chat-header .chat-placeholder-avatar{width:38px;height:38px;border-radius:50%;background:#404249}
+  #view-chat .chat-header b{font-size:13px;color:#f2f3f5}
+  #view-chat .chat-header small{font-size:10px;color:#949ba4}
+  #view-chat .chat-header-actions{margin-right:auto}
+  #view-chat .chat-header-actions .btn{height:34px;min-width:0;padding:7px 12px;background:#404249;color:#dbdee1;border:0;border-radius:7px;font-size:10px;box-shadow:none}
+  #view-chat .chat-header-actions .btn:hover{background:#5865f2;color:#fff}
+  #view-chat .chat-messages{
+    flex:1;min-height:0;max-height:none;display:block;overflow:auto;
+    padding:16px 22px 22px;background:#313338;scrollbar-color:#1e1f22 #313338
+  }
+  #view-chat .chat-welcome{display:grid;place-items:center;align-content:center;height:100%;max-width:360px;color:#949ba4;font-size:12px}
+  #view-chat .chat-welcome span{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:#404249;color:#fff;font-size:28px;margin-bottom:14px}
+  #view-chat .chat-welcome b{font-size:16px;color:#f2f3f5}
+  #view-chat .chat-message{display:flex;align-items:flex-start;gap:13px;padding:10px 9px;margin:0 -9px;border-radius:6px;direction:rtl;text-align:right;transition:background .12s}
+  #view-chat .chat-message:hover{background:#2e3035}
+  #view-chat .chat-message-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;background:#404249}
+  #view-chat .chat-message-avatar-fallback{display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+  #view-chat .chat-message-content{min-width:0;flex:1}
+  #view-chat .chat-message-meta{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:0 0 4px}
+  #view-chat .chat-message-meta b{font-size:12px;color:#f2f3f5}
+  #view-chat .chat-message-meta time{font-size:9px;color:#949ba4}
+  #view-chat .chat-message-text{font-size:12px;line-height:1.75;color:#dbdee1;white-space:pre-wrap;overflow-wrap:anywhere}
+  #view-chat .chat-reply-quote{max-width:min(440px,100%);margin:4px 0 7px;background:#292b30;border-right:3px solid #5865f2;border-radius:5px;padding:7px 10px}
+  #view-chat .chat-reply-quote small{color:#aeb5ff}
+  #view-chat .chat-reply-quote span{color:#dbdee1;max-width:100%}
+  #view-chat .chat-message-actions{margin-top:4px;opacity:.25;transition:opacity .15s}
+  #view-chat .chat-message:hover .chat-message-actions{opacity:1}
+  #view-chat .chat-reply-button{color:#aeb5ff;font-size:10px;border-radius:5px;padding:3px 7px}
+  #view-chat .chat-reply-button:hover{background:#404249;text-decoration:none}
+  #view-chat .chat-audio-message{display:block;width:min(340px,100%);height:38px;margin:8px 0 3px;filter:saturate(.8)}
+  #view-chat .chat-compose{
+    display:block;flex:none;padding:0 18px 9px;border:0;background:#313338
+  }
+  #view-chat .chat-compose-row{
+    display:flex;align-items:center;gap:10px;padding:7px 9px 7px 7px;
+    background:#383a40;border-radius:9px;min-height:54px
+  }
+  #view-chat .chat-compose textarea{
+    flex:1;flex-basis:0;min-height:40px;max-height:160px;resize:none;
+    border:0;border-radius:7px;background:transparent;color:#f2f3f5;
+    padding:10px 8px;font-size:12px;outline:none
+  }
+  #view-chat .chat-compose textarea:focus{border:0;box-shadow:none}
+  #view-chat .chat-compose-actions{display:flex;align-items:center;gap:6px;flex:none}
+  #view-chat .chat-compose-actions button{height:38px;min-width:38px;padding:7px 10px;border:0;border-radius:7px;box-shadow:none}
+  #view-chat .chat-compose-actions .chat-record-btn{background:#404249;color:#dbdee1;font-size:16px}
+  #view-chat .chat-compose-actions .chat-record-btn:hover{background:#5865f2;color:#fff}
+  #view-chat .chat-compose-actions #chatSendButton{background:#5865f2;color:#fff;font-size:10px}
+  #view-chat .chat-compose-actions #chatSendButton:hover{background:#4752c4}
+  #view-chat .chat-compose-actions button:disabled{opacity:.35}
+  #view-chat .chat-compose-tip{font-size:9px;color:#777d86;padding:6px 5px 0}
+  #view-chat .chat-reply-bar{margin-bottom:7px;background:#292b30;border-color:#5865f255;color:#c6c9ff}
+  #view-chat .chat-reply-bar .chat-reply-button{color:#c6c9ff}
+  #view-chat .notice-box{background:#2b2d31;border-color:#3b3d44;color:#b5bac1}
+  @media(max-width:760px){
+    #view-chat .chat-layout.panel{grid-template-columns:1fr;height:auto;min-height:0}
+    #view-chat .chat-sidebar{height:auto;min-height:0;max-height:340px;border-left:0;border-bottom:1px solid #1f2023;padding:12px}
+    #view-chat #chatContacts{flex:initial;max-height:125px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #view-chat #chatPlayerResults{max-height:100px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #view-chat .chat-main{min-height:560px;height:68vh}
+    #view-chat .chat-messages{min-height:330px;padding:12px}
+    #view-chat .chat-message{gap:9px;padding:9px 4px}
+    #view-chat .chat-message-avatar{width:34px;height:34px;flex-basis:34px}
+    #view-chat .chat-compose{padding:0 9px 9px}
+    #view-chat .chat-compose-row{gap:5px}
+    #view-chat .chat-compose-actions button{min-width:34px;padding:6px}
+  }
+  @media(max-width:420px){
+    #view-chat .chat-compose-tip{font-size:8px}
+    #view-chat .chat-message-meta{gap:6px}
+    #view-chat .chat-header{padding:10px}
+  }
+
   </style>
 </head>
 <body>
@@ -319,20 +438,34 @@
     <div class="page-heading"><span class="section-kicker">تواصل اللاعبين</span><h1>المحادثات</h1><p>تواصل برسائل خاصة مع لاعبي عقار الرياض.</p></div>
     <div class="chat-layout panel">
       <aside class="chat-sidebar">
-        <div class="chat-section-title"><b>محادثاتي</b><span class="muted">آخر الرسائل</span></div>
-        <div id="chatContacts" class="chat-contact-list"><div class="empty">لا توجد محادثات بعد.</div></div>
-        <div class="chat-section-title chat-search-title"><b>ابدأ محادثة</b><span class="muted">ابحث عن لاعب</span></div>
-        <input id="chatPlayerSearch" class="chat-search" type="search" placeholder="اسم لاعب Roblox..." autocomplete="off">
+        <div class="chat-side-top">
+          <span class="chat-side-logo">ع</span>
+          <span class="chat-side-brand"><b>الرسائل الخاصة</b><small>عقار الرياض</small></span>
+          <span class="chat-side-caption">DM</span>
+        </div>
+        <label class="chat-contact-filter-wrap">
+          <span>⌕</span>
+          <input id="chatContactFilter" class="chat-search" type="search" placeholder="ابحث في محادثاتك..." autocomplete="off">
+        </label>
+        <div class="chat-section-title"><b>الرسائل المباشرة</b><span class="muted">محادثاتك</span></div>
+        <div id="chatContacts" class="chat-contact-list"><div class="chat-hint">لا توجد محادثات بعد. ابحث عن لاعب وابدأ محادثة.</div></div>
+        <div class="chat-section-title chat-search-title"><b>إضافة صديق</b><span class="muted">لاعب جديد</span></div>
+        <input id="chatPlayerSearch" class="chat-search" type="search" placeholder="اكتب اسم لاعب Roblox..." autocomplete="off">
         <div id="chatPlayerResults" class="chat-contact-list chat-search-results"><div class="chat-hint">اكتب حرفين على الأقل للبحث.</div></div>
       </aside>
       <section class="chat-main">
-        <div id="chatHeader" class="chat-header"><div class="chat-placeholder-avatar">♧</div><div class="chat-header-copy"><b>محادثات عقار الرياض</b><small>اختر لاعباً من القائمة لبدء الدردشة</small></div><div class="chat-header-actions"><button id="chatCallButton" class="btn btn-outline btn-small" disabled type="button" data-start-call>اتصال صوتي</button></div></div>
+        <div id="chatHeader" class="chat-header"><div class="chat-placeholder-avatar">ع</div><div class="chat-header-copy"><b>محادثات عقار الرياض</b><small>اختر محادثة من القائمة أو ابدأ محادثة جديدة</small></div><div class="chat-header-actions"><button id="chatCallButton" class="btn btn-outline btn-small" disabled type="button" data-start-call>☎ اتصال صوتي</button></div></div>
         <div id="chatMessages" class="chat-messages"><div class="chat-welcome"><span>✦</span><b>أهلاً بك في الشات</b><p>اختر لاعباً من القائمة أو ابحث عن لاعب لبدء محادثة خاصة.</p></div></div>
         <form id="chatSendForm" class="chat-compose">
-          <div id="chatReplyBar" class="chat-reply-bar hidden"><span id="chatReplyLabel">رد على رسالة</span><button id="chatReplyCancel" class="chat-reply-button" type="button">إلغاء الرد ✕</button></div>
-          <textarea id="chatMessageInput" maxlength="500" rows="1" placeholder="اكتب رسالتك..." disabled></textarea>
-          <button id="chatRecordVoice" class="btn btn-outline chat-record-btn" type="button" disabled>🎙 تسجيل صوتي</button>
-          <button id="chatSendButton" class="btn btn-gold" type="submit" disabled>إرسال ↗</button>
+          <div id="chatReplyBar" class="chat-reply-bar hidden"><span id="chatReplyLabel">الرد على رسالة</span><button id="chatReplyCancel" class="chat-reply-button" type="button">إلغاء ✕</button></div>
+          <div class="chat-compose-row">
+            <textarea id="chatMessageInput" maxlength="500" rows="1" placeholder="راسل اللاعب..." disabled></textarea>
+            <div class="chat-compose-actions">
+              <button id="chatRecordVoice" class="btn btn-outline chat-record-btn" type="button" disabled title="تسجيل رسالة صوتية">🎙</button>
+              <button id="chatSendButton" class="btn btn-gold" type="submit" disabled>إرسال</button>
+            </div>
+          </div>
+          <div class="chat-compose-tip">Enter للإرسال · Shift + Enter لسطر جديد</div>
         </form>
       </section>
     </div>
@@ -474,16 +607,20 @@
     try{
       const d=await api(`/api/chat/messages?with=${encodeURIComponent(state.chatWith.id)}`);
       state.chatWith={id:d.player.roblox_id,name:d.player.display_name||d.player.username,username:d.player.username,avatar:d.player.avatar_url||''};
-      $('#chatHeader').innerHTML=`<img src="${esc(state.chatWith.avatar)}" alt=""><div class="chat-header-copy"><b>${esc(state.chatWith.name)}</b><small>@${esc(state.chatWith.username)}</small></div><div class="chat-header-actions"><button id="chatCallButton" class="btn btn-outline btn-small" type="button" data-start-call ${state.call?'disabled':''}>اتصال صوتي</button></div>`;
+      const chatAvatar=state.chatWith.avatar?`<img src="${esc(state.chatWith.avatar)}" alt="">`:`<div class="chat-placeholder-avatar">${esc((state.chatWith.name||'؟').slice(0,1))}</div>`;
+      $('#chatHeader').innerHTML=`${chatAvatar}<div class="chat-header-copy"><b>${esc(state.chatWith.name)}</b><small>@${esc(state.chatWith.username)} · محادثة مباشرة</small></div><div class="chat-header-actions"><button id="chatCallButton" class="btn btn-outline btn-small" type="button" data-start-call ${state.call?'disabled':''}>☎ اتصال صوتي</button></div>`;
       const box=$('#chatMessages');
       const signature=`${state.chatWith.id}:${d.messages.map(m=>m.id).join(',')}`;
       if(box.dataset.signature!==signature){
         box.innerHTML=d.messages.length?d.messages.map(m=>{
           const mine=String(m.sender_id)===String(state.me.roblox_id);
-          const reply=m.reply_to&&m.reply_body?`<div class="chat-reply-quote"><small>رد على</small><span>${m.reply_type==='audio'?'رسالة صوتية':esc(m.reply_body)}</span></div>`:'';
+          const reply=m.reply_to&&m.reply_body?`<div class="chat-reply-quote"><small>رد على رسالة</small><span>${m.reply_type==='audio'?'رسالة صوتية':esc(m.reply_body)}</span></div>`:'';
           const replyButton=`<div class="chat-message-actions"><button class="chat-reply-button" type="button" data-reply-message="${Number(m.id)}" data-reply-body="${esc(m.message_type==='audio'?'رسالة صوتية':m.body)}">↩ رد</button></div>`;
           const audio=m.message_type==='audio'&&m.audio_id? `<audio class="chat-audio-message" controls preload="metadata" playsinline src="/api/chat/voice/${Number(m.audio_id)}"></audio><small class="muted">${Number(m.audio_duration||0)} ثانية</small><small class="chat-audio-error" role="status"></small>`:'';
-          return `<div class="chat-bubble ${mine?'mine':''}">${reply}${m.message_type==='audio'?'رسالة صوتية':esc(m.body)}${audio}${replyButton}<time>${esc(m.created_at||'')}</time></div>`;
+          const senderName=mine?(state.me?.display_name||state.me?.username||'أنت'):state.chatWith.name;
+          const senderAvatar=mine?(state.me?.avatar_url||''):(state.chatWith.avatar||'');
+          const senderAvatarHtml=senderAvatar?`<img class="chat-message-avatar" src="${esc(senderAvatar)}" alt="">`:`<div class="chat-message-avatar chat-message-avatar-fallback">${esc((senderName||'؟').slice(0,1))}</div>`;
+          return `<article class="chat-message ${mine?'mine':''}">${senderAvatarHtml}<div class="chat-message-content"><div class="chat-message-meta"><b>${esc(senderName)}</b><time>${esc(m.created_at||'')}</time></div>${reply}<div class="chat-message-text">${m.message_type==='audio'?'رسالة صوتية':esc(m.body)}</div>${audio}${replyButton}</div></article>`;
         }).join(''):'<div class="chat-welcome"><span>✦</span><b>ابدأ الحديث</b><p>أرسل أول رسالة لهذا اللاعب.</p></div>';
         box.dataset.signature=signature;
         box.querySelectorAll('.chat-audio-message').forEach(player=>{
@@ -986,7 +1123,7 @@
       const send=$('#chatSendButton');send.disabled=true;
       try{
         await api('/api/chat/send',{method:'POST',body:JSON.stringify({receiverId:state.chatWith.id,message,replyTo:state.chatReply?.id||null})});
-        $('#chatMessageInput').value='';state.chatReply=null;$('#chatReplyBar').classList.add('hidden');$('#chatReplyLabel').textContent='رد على رسالة';
+        $('#chatMessageInput').value='';$('#chatMessageInput').style.height='44px';state.chatReply=null;$('#chatReplyBar').classList.add('hidden');$('#chatReplyLabel').textContent='رد على رسالة';
         await loadChatMessages();await loadChatContacts();
       }catch(err){toast(err.message);}
       finally{send.disabled=!state.chatWith;}
@@ -1011,6 +1148,20 @@
   });
   let chatSearchTimer=null;
   $('#chatPlayerSearch')?.addEventListener('input',e=>{clearTimeout(chatSearchTimer);const value=e.target.value;chatSearchTimer=setTimeout(()=>searchChatPlayers(value),280);});
+  $('#chatContactFilter')?.addEventListener('input',e=>{
+    const query=e.target.value.trim().toLocaleLowerCase();
+    $('#chatContacts .chat-contact').forEach(button=>{
+      const haystack=(button.dataset.chatName+' '+button.dataset.chatUsername+' '+button.textContent).toLocaleLowerCase();
+      button.hidden=!!query&&!haystack.includes(query);
+    });
+  });
+  $('#chatMessageInput')?.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('#chatSendButton').disabled)$('#chatSendForm').requestSubmit();}
+  });
+  $('#chatMessageInput')?.addEventListener('input',e=>{
+    e.target.style.height='auto';
+    e.target.style.height=Math.min(160,e.target.scrollHeight)+'px';
+  });
   $('#searchBtn').addEventListener('click',drawMarket);$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')drawMarket();});$('#typeFilter').addEventListener('change',()=>{state.filterType='';drawMarket();});$('#districtFilter').addEventListener('change',drawMarket);
   $('#listingPhoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>5*1024*1024){toast('حجم الصورة أكبر من 5 ميجابايت.');e.target.value='';return;}const url=URL.createObjectURL(f);$('#photoPreview').src=url;$('#photoPreview').style.display='block';});
   $('#readAll').addEventListener('click',async()=>{try{await api('/api/notifications/read-all',{method:'POST',body:'{}'});await loadNotifications();toast('تم تحديد الإشعارات كمقروءة.');}catch(e){toast(e.message);}});
