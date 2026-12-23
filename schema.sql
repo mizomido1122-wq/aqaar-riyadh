@@ -135,3 +135,19 @@ BEGIN
       'أصبحت «' || title || '» ضمن عقاراتك. تم خصم قيمة الشراء من رصيدك.'
     FROM listings WHERE id = NEW.listing_id;
 END;
+
+
+CREATE TABLE IF NOT EXISTS direct_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sender_id TEXT NOT NULL,
+  receiver_id TEXT NOT NULL,
+  body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 500),
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+  FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_direct_messages_pair
+  ON direct_messages(sender_id, receiver_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_direct_messages_inbox
+  ON direct_messages(receiver_id, is_read, id DESC);
