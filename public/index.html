@@ -978,7 +978,7 @@
     }catch(e){state.voiceStream?.getTracks().forEach(t=>t.stop());state.voiceStream=null;toast('اسمح للمتصفح باستخدام الميكروفون لتسجيل الصوت.');}
   }
   function renderAdminUnlock(message=''){
-    $('#adminContent').innerHTML=`<div class="panel admin-unlock"><span class="section-kicker">حماية إضافية</span><h2>فتح لوحة الإدارة</h2><p class="muted">أدخل رمز الإدارة الذي ضبطته في Cloudflare Worker. هذا الرمز لا يُحفظ في ملفات الموقع العامة.</p>${message?`<div class="notice-box">${esc(message)}</div>`:''}<form id="adminKeyForm"><label for="adminKeyInput">رمز الإدارة</label><input id="adminKeyInput" type="password" autocomplete="current-password" required placeholder="أدخل الرمز السري"><button class="btn btn-gold" type="submit">فتح لوحة الإدارة</button></form></div>`;
+    $('#adminContent').innerHTML=`<div class="panel admin-unlock"><span class="section-kicker">حماية إضافية</span><h2>فتح لوحة الإدارة</h2><p class="muted">أدخل رمز لوحة الإدارة الذي وصلك. يتم التحقق منه بأمان على الخادم، ولا تحتاج لإضافة إعدادات أخرى في Cloudflare.</p>${message?`<div class="notice-box">${esc(message)}</div>`:''}<form id="adminKeyForm"><label for="adminKeyInput">رمز الإدارة</label><input id="adminKeyInput" type="password" autocomplete="current-password" required placeholder="أدخل الرمز السري"><button class="btn btn-gold" type="submit">فتح لوحة الإدارة</button></form></div>`;
   }
   async function loadAdmin(){
     if(!state.me){$('#adminContent').innerHTML='<div class="panel">سجل الدخول أولاً.</div>';return;}
