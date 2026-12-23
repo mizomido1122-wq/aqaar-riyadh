@@ -2,6 +2,7 @@ const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
 let chatSchemaReady = false;
+let purchaseSchemaReady = false;
 
 function b64url(bytes) {
   let s = '';
@@ -161,6 +162,17 @@ async function ensureChatSchema(env) {
   `).run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_chat_call_signals_poll ON chat_call_signals(call_id, receiver_id, id)').run();
   chatSchemaReady = true;
+}
+
+async function ensurePurchaseSchema(env) {
+  if (purchaseSchemaReady) return;
+  try {
+    await env.DB.prepare('ALTER TABLE transactions ADD COLUMN purchase_token TEXT').run();
+  } catch (error) {
+    if (!String(error?.message || error).toLowerCase().includes('duplicate column name')) throw error;
+  }
+  await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_purchase_token ON transactions(purchase_token)').run();
+  purchaseSchemaReady = true;
 }
 
 async function requireUser(request, env) {
@@ -499,67 +511,100 @@ async function handleApi(request, env) {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
     const listingId = Number(buyMatch[1]);
     try {
-      const listing = await env.DB.prepare(
-        `SELECT id,owner_id,title,price,status FROM listings WHERE id=? LIMIT 1`
-      ).bind(listingId).first();
+      await ensurePurchaseSchema(env);
+      const [listing, buyer] = await Promise.all([
+        env.DB.prepare('SELECT id,owner_id,title,price,status FROM listings WHERE id=? LIMIT 1').bind(listingId).first(),
+        env.DB.prepare('SELECT balance,is_blocked FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first()
+      ]);
       if (!listing || listing.status !== 'available') return json({ error: 'هذا العقار غير متاح أو تمت إزالته.' }, 409);
       if (String(listing.owner_id || '') === String(auth.user.roblox_id)) return json({ error: 'لا يمكنك شراء عقارك بنفسك.' }, 400);
-      const buyer = await env.DB.prepare('SELECT balance,is_blocked FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first();
       if (!buyer || buyer.is_blocked) return json({ error: 'حساب المشتري غير متاح.' }, 403);
-      if (Number(buyer.balance) < Number(listing.price)) return json({ error: 'رصيدك لا يكفي لشراء هذا البيت.' }, 400);
+      const amount = Number(listing.price);
+      if (!Number.isSafeInteger(amount) || amount <= 0) return json({ error: 'سعر العقار غير صالح. تواصل مع الإدارة.' }, 409);
+      if (Number(buyer.balance) < amount) return json({ error: 'رصيدك لا يكفي لشراء هذا البيت.' }, 400);
 
+      // A unique token makes every retry independent. In databases without the
+      // AFTER INSERT trigger, follow-up balance writes only run for this exact insert.
+      const purchaseToken = randomToken(24);
       const trigger = await env.DB.prepare(
-        `SELECT name FROM sqlite_master WHERE type='trigger' AND name='process_transaction_after_insert' LIMIT 1`
+        "SELECT name FROM sqlite_master WHERE type='trigger' AND name='process_transaction_after_insert' LIMIT 1"
       ).first();
 
       let created = false;
       if (trigger) {
-        // The installed database trigger performs the balance changes and notifications.
+        // The installed trigger updates both balances, marks the listing sold, and sends notifications.
         const result = await env.DB.prepare(
-          `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount)
-           SELECT l.id, ?, l.owner_id, l.price
+          `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount,purchase_token)
+           SELECT l.id, ?, l.owner_id, l.price, ?
            FROM listings l JOIN users b ON b.roblox_id=?
-           WHERE l.id=? AND l.status='available' AND COALESCE(l.owner_id,'')<>? AND b.balance>=l.price`
-        ).bind(auth.user.roblox_id,auth.user.roblox_id,listingId,auth.user.roblox_id).run();
-        created = !!result.meta.changes;
+           WHERE l.id=? AND l.status='available'
+             AND COALESCE(l.owner_id,'')<>? AND b.is_blocked=0 AND b.balance>=l.price`
+        ).bind(auth.user.roblox_id,purchaseToken,auth.user.roblox_id,listingId,auth.user.roblox_id).run();
+        created = Number(result.meta?.changes || 0) > 0;
       } else {
-        // Older D1 databases may not have the purchase trigger. Complete all ledger and balance writes atomically here.
+        // D1 executes this batch atomically. The random token prevents an old
+        // transaction for the same listing from triggering a second debit on retries.
         const results = await env.DB.batch([
           env.DB.prepare(
-            `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount)
-             SELECT l.id, ?, l.owner_id, l.price
+            `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount,purchase_token)
+             SELECT l.id, ?, l.owner_id, l.price, ?
              FROM listings l JOIN users b ON b.roblox_id=?
-             WHERE l.id=? AND l.status='available' AND COALESCE(l.owner_id,'')<>? AND b.balance>=l.price`
-          ).bind(auth.user.roblox_id,auth.user.roblox_id,listingId,auth.user.roblox_id),
+             WHERE l.id=? AND l.status='available'
+               AND COALESCE(l.owner_id,'')<>? AND b.is_blocked=0 AND b.balance>=l.price`
+          ).bind(auth.user.roblox_id,purchaseToken,auth.user.roblox_id,listingId,auth.user.roblox_id),
           env.DB.prepare(
-            `UPDATE users SET balance=balance-(SELECT amount FROM transactions WHERE listing_id=? AND buyer_id=?),updated_at=datetime('now')
-             WHERE roblox_id=? AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
-          ).bind(listingId,auth.user.roblox_id,auth.user.roblox_id,listingId,auth.user.roblox_id),
+            `UPDATE users
+             SET balance=balance-(SELECT amount FROM transactions WHERE purchase_token=? LIMIT 1),
+                 updated_at=datetime('now')
+             WHERE roblox_id=? AND EXISTS(SELECT 1 FROM transactions WHERE purchase_token=? AND buyer_id=?)`
+          ).bind(purchaseToken,auth.user.roblox_id,purchaseToken,auth.user.roblox_id),
           env.DB.prepare(
-            `UPDATE users SET balance=balance+(SELECT amount FROM transactions WHERE listing_id=? AND buyer_id=?),updated_at=datetime('now')
-             WHERE roblox_id=(SELECT seller_id FROM transactions WHERE listing_id=? AND buyer_id=?)
-               AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
-          ).bind(listingId,auth.user.roblox_id,listingId,auth.user.roblox_id,listingId,auth.user.roblox_id),
+            `UPDATE users
+             SET balance=balance+(SELECT amount FROM transactions WHERE purchase_token=? LIMIT 1),
+                 updated_at=datetime('now')
+             WHERE roblox_id=(SELECT seller_id FROM transactions WHERE purchase_token=? LIMIT 1)
+               AND EXISTS(SELECT 1 FROM transactions WHERE purchase_token=?)`
+          ).bind(purchaseToken,purchaseToken,purchaseToken),
           env.DB.prepare(
             `UPDATE listings SET status='sold',sold_to=?,sold_at=datetime('now')
-             WHERE id=? AND status='available' AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
-          ).bind(auth.user.roblox_id,listingId,listingId,auth.user.roblox_id),
+             WHERE id=? AND status='available'
+               AND EXISTS(SELECT 1 FROM transactions WHERE purchase_token=? AND listing_id=?)`
+          ).bind(auth.user.roblox_id,listingId,purchaseToken,listingId),
           env.DB.prepare(
             `INSERT INTO notifications (roblox_id,kind,title,body)
-             SELECT owner_id,'sale','تم بيع عقارك','تم شراء «'||title||'» بواسطة لاعب آخر. تمت إضافة قيمة البيع إلى رصيدك.'
-             FROM listings WHERE id=? AND owner_id IS NOT NULL AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
-          ).bind(listingId,listingId,auth.user.roblox_id),
+             SELECT owner_id,'sale','تم بيع عقارك',
+               'تم شراء «'||title||'» بواسطة لاعب آخر. تمت إضافة قيمة البيع إلى رصيدك.'
+             FROM listings
+             WHERE id=? AND owner_id IS NOT NULL
+               AND EXISTS(SELECT 1 FROM transactions WHERE purchase_token=? AND listing_id=?)`
+          ).bind(listingId,purchaseToken,listingId),
           env.DB.prepare(
             `INSERT INTO notifications (roblox_id,kind,title,body)
-             SELECT ?,'purchase','تم شراء البيت بنجاح','أصبحت «'||title||'» ضمن عقاراتك. تم خصم قيمة الشراء من رصيدك.'
-             FROM listings WHERE id=? AND EXISTS(SELECT 1 FROM transactions WHERE listing_id=? AND buyer_id=?)`
-          ).bind(auth.user.roblox_id,listingId,listingId,auth.user.roblox_id)
+             SELECT ?,'purchase','تم شراء البيت بنجاح',
+               'أصبحت «'||title||'» ضمن عقاراتك. تم خصم قيمة الشراء من رصيدك.'
+             FROM listings
+             WHERE id=? AND EXISTS(SELECT 1 FROM transactions WHERE purchase_token=? AND listing_id=?)`
+          ).bind(auth.user.roblox_id,listingId,purchaseToken,listingId)
         ]);
-        created = !!results?.[0]?.meta?.changes;
+        created = Number(results?.[0]?.meta?.changes || 0) > 0;
       }
-      if (!created) return json({ error: 'تعذر إكمال الشراء. قد يكون العقار بيع بالفعل أو تغير الرصيد.' }, 409);
+
+      if (!created) {
+        const [latestListing,latestBuyer] = await Promise.all([
+          env.DB.prepare('SELECT owner_id,status FROM listings WHERE id=?').bind(listingId).first(),
+          env.DB.prepare('SELECT balance,is_blocked FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first()
+        ]);
+        if (!latestListing || latestListing.status !== 'available') return json({ error: 'هذا العقار بيع بالفعل أو لم يعد متاحاً.' }, 409);
+        if (String(latestListing.owner_id || '') === String(auth.user.roblox_id)) return json({ error: 'لا يمكنك شراء عقارك بنفسك.' }, 400);
+        if (!latestBuyer || latestBuyer.is_blocked) return json({ error: 'حساب المشتري غير متاح.' }, 403);
+        if (Number(latestBuyer.balance) < amount) return json({ error: 'رصيدك لا يكفي لشراء هذا البيت.' }, 400);
+        return json({ error: 'تعذر إتمام الشراء. حدّث الصفحة وحاول مرة أخرى.' }, 409);
+      }
+
       const fresh = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first();
-      const seller = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(listing.owner_id).first();
+      const seller = listing.owner_id
+        ? await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(listing.owner_id).first()
+        : null;
       return json({
         ok: true,
         balance: fresh?.balance ?? 0,
