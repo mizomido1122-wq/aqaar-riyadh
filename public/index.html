@@ -579,6 +579,8 @@
     if(signal.signal_type==='offer'){
       if(state.call.role!=='callee')return;
       await state.callPc.setRemoteDescription(payload);
+      for(const candidate of (state.call.pendingIce||[])){try{await state.callPc.addIceCandidate(candidate);}catch(_){}}
+      state.call.pendingIce=[];
       const answer=await state.callPc.createAnswer();
       await state.callPc.setLocalDescription(answer);
       await sendCallSignal('answer',state.callPc.localDescription.toJSON());
@@ -587,9 +589,12 @@
     }else if(signal.signal_type==='answer'){
       if(state.call.role!=='caller'||state.callPc.remoteDescription)return;
       await state.callPc.setRemoteDescription(payload);
+      for(const candidate of (state.call.pendingIce||[])){try{await state.callPc.addIceCandidate(candidate);}catch(_){}}
+      state.call.pendingIce=[];
       setCallOverlay(state.call.name,'تم الرد على مكالمتك...','active');
     }else if(signal.signal_type==='ice'){
-      try{await state.callPc.addIceCandidate(payload);}catch(_){}
+      if(state.callPc.remoteDescription){try{await state.callPc.addIceCandidate(payload);}catch(_){}}
+      else{state.call.pendingIce=state.call.pendingIce||[];state.call.pendingIce.push(payload);}
     }
   }
   async function pollVoiceCall(){
@@ -651,7 +656,7 @@
         const blob=new Blob(state.voiceChunks,{type:state.voiceRecorder.mimeType||'audio/webm'});
         state.voiceStream?.getTracks().forEach(t=>t.stop());state.voiceStream=null;
         state.voiceRecorder=null;state.voiceChunks=[];
-        button.disabled=false;button.textContent='🎙 تسجيل صوتي';
+        button.disabled=false;button.textContent='🎙 تسجيل صوتي';button.classList.remove('call-danger');
         if(!blob.size){toast('التسجيل فارغ.');return;}
         try{
           const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
@@ -923,7 +928,8 @@
   // Refresh published listings so new offers appear without a manual page reload.
   setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();}catch(_){}},15000);
   setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
-  setInterval(async()=>{if(state.call)await pollVoiceCall();else await pollIncomingCalls();},1200);
+  setInterval(async()=>{if(state.call)await pollVoiceCall();},1200);
+  setInterval(async()=>{if(!state.call&&state.me&&state.page==='chat')await pollIncomingCalls();},3500);
   setInterval(async()=>{if(state.call?.phase==='active'){try{await api(`/api/chat/call/${encodeURIComponent(state.call.id)}/heartbeat`,{method:'POST',body:'{}'});}catch(_){await endVoiceCall(false);}}},25000);
 })();
 </script>
