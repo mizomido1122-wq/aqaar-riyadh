@@ -103,6 +103,7 @@ async function ensureChatSchema(env) {
       is_read INTEGER NOT NULL DEFAULT 0,
       message_type TEXT NOT NULL DEFAULT 'text',
       audio_id INTEGER,
+      reply_to INTEGER,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
       FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
@@ -111,6 +112,7 @@ async function ensureChatSchema(env) {
   // Migrate existing chat tables without deleting old messages.
   try { await env.DB.prepare("ALTER TABLE direct_messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'text'").run(); } catch (_) {}
   try { await env.DB.prepare("ALTER TABLE direct_messages ADD COLUMN audio_id INTEGER").run(); } catch (_) {}
+  try { await env.DB.prepare("ALTER TABLE direct_messages ADD COLUMN reply_to INTEGER").run(); } catch (_) {}
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_direct_messages_pair ON direct_messages(sender_id, receiver_id, id DESC)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_direct_messages_inbox ON direct_messages(receiver_id, is_read, id DESC)').run();
 
@@ -652,9 +654,12 @@ async function handleApi(request, env) {
         'UPDATE direct_messages SET is_read=1 WHERE sender_id=? AND receiver_id=? AND is_read=0'
       ).bind(otherId,auth.user.roblox_id).run();
       const rows = await env.DB.prepare(
-        `SELECT m.id,m.sender_id,m.receiver_id,m.body,m.is_read,m.message_type,m.audio_id,m.created_at,
-          a.duration_seconds AS audio_duration
-         FROM direct_messages m LEFT JOIN chat_audio a ON a.id=m.audio_id
+        `SELECT m.id,m.sender_id,m.receiver_id,m.body,m.is_read,m.message_type,m.audio_id,m.reply_to,m.created_at,
+          a.duration_seconds AS audio_duration,
+          parent.body AS reply_body,parent.message_type AS reply_type
+         FROM direct_messages m
+         LEFT JOIN chat_audio a ON a.id=m.audio_id
+         LEFT JOIN direct_messages parent ON parent.id=m.reply_to
          WHERE (m.sender_id=? AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=?)
          ORDER BY m.id DESC LIMIT 100`
       ).bind(auth.user.roblox_id,otherId,otherId,auth.user.roblox_id).all();
@@ -827,17 +832,25 @@ async function handleApi(request, env) {
       const body = await readJson(request);
       const receiverId = cleanText(body.receiverId || '', 32);
       const message = cleanText(body.message || '', 500);
+      const replyTo = body.replyTo == null || body.replyTo === '' ? null : positiveInt(body.replyTo);
+      if (body.replyTo != null && body.replyTo !== '' && !replyTo) return json({ error:'الرسالة المشار إليها غير صالحة.' },400);
       if (!/^\d+$/.test(receiverId) || receiverId === String(auth.user.roblox_id)) return json({ error: 'اختر لاعباً صحيحاً.' }, 400);
       if (!message) return json({ error: 'اكتب رسالة قبل الإرسال.' }, 400);
       const receiver = await env.DB.prepare('SELECT roblox_id,username FROM users WHERE roblox_id=? AND is_blocked=0').bind(receiverId).first();
       if (!receiver) return json({ error: 'هذا اللاعب غير موجود أو محظور.' }, 404);
+      if(replyTo){
+        const parent=await env.DB.prepare(
+          "SELECT id FROM direct_messages WHERE id=? AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) LIMIT 1"
+        ).bind(replyTo,auth.user.roblox_id,receiverId,receiverId,auth.user.roblox_id).first();
+        if(!parent)return json({error:'لا يمكن الرد على رسالة خارج هذه المحادثة.'},400);
+      }
       const recent = await env.DB.prepare(
         `SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id=? AND created_at>=datetime('now','-10 seconds')`
       ).bind(auth.user.roblox_id).first();
       if (Number(recent?.n || 0) >= 8) return json({ error: 'أرسلت رسائل كثيرة بسرعة. انتظر قليلاً.' }, 429);
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO direct_messages (sender_id,receiver_id,body) VALUES (?,?,?)')
-          .bind(auth.user.roblox_id,receiverId,message),
+        env.DB.prepare('INSERT INTO direct_messages (sender_id,receiver_id,body,reply_to) VALUES (?,?,?,?)')
+          .bind(auth.user.roblox_id,receiverId,message,replyTo),
         env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
           .bind(receiverId,'chat','رسالة جديدة',`لديك رسالة جديدة من ${auth.user.display_name || auth.user.username}.`)
       ]);
