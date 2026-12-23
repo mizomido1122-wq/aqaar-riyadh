@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06170f"/><stop offset=".55" stop-color="#123326"/><stop offset="1" stop-color="#07150e"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0bd"/><stop offset=".45" stop-color="#e7c477"/><stop offset="1" stop-color="#9d7135"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#406451"/><stop offset="1" stop-color="#132c21"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#d8b46a" stop-opacity=".23"/><stop offset="1" stop-color="#d8b46a" stop-opacity="0"/></radialGradient>
+  <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="600" cy="180" r="470" fill="url(#glow)"/>
+<path d="M0 530 Q220 485 420 525 T820 515 T1200 500 V630 H0Z" fill="#08150f"/>
+<path d="M0 568H1200" stroke="#c7a65c" stroke-opacity=".5" stroke-width="2"/>
+<!-- Riyadh skyline -->
+<g fill="#183b2b" stroke="#b8944d" stroke-opacity=".48" stroke-width="2">
+ <path d="M42 510V330h60v180z"/><path d="M115 510V390h43v120z"/>
+ <path d="M180 510V270h58v240z"/><path d="M188 270l21-55 21 55z"/>
+ <path d="M260 510V365h50v145z"/><path d="M324 510V305h65v205z"/>
+ <path d="M400 510V390h42v120z"/><path d="M460 510V335h54v175z"/>
+ <path d="M825 510V350h62v160z"/><path d="M900 510V290h48v220z"/>
+ <path d="M962 510V375h52v135z"/><path d="M1030 510V250h70v260z"/>
+ <path d="M1040 250l25-68 25 68z"/><path d="M1116 510V350h45v160z"/>
+</g>
+<g fill="#e5c47c" opacity=".55">
+ <path d="M194 298h8v12h-8zM211 298h8v12h-8zM194 326h8v12h-8zM211 326h8v12h-8z"/>
+ <path d="M343 332h9v14h-9zM365 332h9v14h-9zM343 362h9v14h-9zM365 362h9v14h-9z"/>
+ <path d="M844 380h8v12h-8zM862 380h8v12h-8zM918 322h7v12h-7zM935 322h7v12h-7z"/>
+ <path d="M1048 282h9v14h-9zM1074 282h9v14h-9zM1048 312h9v14h-9zM1074 312h9v14h-9z"/>
+</g>
+<!-- Kingdom tower silhouette -->
+<path d="M585 505V245Q600 198 615 245V505Z" fill="#1b4231" stroke="#d3ae62" stroke-width="2"/>
+<path d="M585 245Q600 218 615 245" fill="none" stroke="#e8c779" stroke-width="3"/>
+<path d="M600 211v-31" stroke="#e8c779" stroke-width="3"/>
+<path d="M585 320h30M585 355h30M585 390h30M585 425h30" stroke="#d5b36b" stroke-opacity=".45"/>
+<!-- foreground villa -->
+<ellipse cx="600" cy="558" rx="320" ry="25" fill="#000" opacity=".42" filter="url(#shadow)"/>
+<path d="M275 555V430l110-78 115 78v125z" fill="#d5c5a2" stroke="#f0d99e" stroke-width="3"/>
+<path d="M252 432l133-94 135 94-18 16-117-79-116 79z" fill="#8d754f" stroke="#e6ca86" stroke-width="3"/>
+<path d="M500 555V410l115-80 115 80v145z" fill="#bba98b" stroke="#f1d99e" stroke-width="3"/>
+<path d="M478 413l137-96 137 96-20 14-117-80-117 80z" fill="#776348" stroke="#e6c27a" stroke-width="3"/>
+<path d="M335 458h78v97h-78zM520 435h70v120h-70zM630 435h70v120h-70z" fill="#17382b" stroke="#e5c477" stroke-width="4"/>
+<g stroke="#e5c477" stroke-width="3"><path d="M374 458v97M335 490h78M555 435v120M520 490h70M665 435v120M630 490h70"/></g>
+<path d="M444 483h46v72h-46z" fill="#4b3925" stroke="#e5c477" stroke-width="3"/>
+<circle cx="480" cy="520" r="3" fill="#ffedba"/>
+<!-- palms -->
+<g stroke="#bf9d58" stroke-width="8" stroke-linecap="round" fill="none"><path d="M190 555q-5-75 12-126M980 557q-8-75 9-128"/></g>
+<g fill="#386a43" stroke="#c7a45d" stroke-opacity=".6" stroke-width="2">
+ <path d="M201 432q-70-55-87-9 52 4 87 9zM201 432q-46-82-13-91 18 45 13 91zM201 432q27-82 56-59-15 44-56 59zM201 432q70-35 73 1-45 14-73-1zM201 432q-73-5-66 34 44-7 66-34z"/>
+ <path d="M989 434q-70-55-87-9 52 4 87 9zM989 434q-46-82-13-91 18 45 13 91zM989 434q27-82 56-59-15 44-56 59zM989 434q70-35 73 1-45 14-73-1zM989 434q-73-5-66 34 44-7 66-34z"/>
+</g>
+<!-- brand top -->
+<g transform="translate(520 42)">
+ <path d="M0 48L80 0l80 48-16 14-64-38-64 38z" fill="url(#gold)"/>
+ <rect x="52" y="50" width="56" height="46" rx="7" fill="#173627" stroke="url(#gold)" stroke-width="4"/>
+ <rect x="63" y="61" width="12" height="12" rx="2" fill="url(#gold)"/><rect x="84" y="61" width="12" height="12" rx="2" fill="url(#gold)"/>
+</g>
+<text x="600" y="176" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="72" font-weight="900" fill="url(#gold)" stroke="#573f1e" stroke-width="1.5" paint-order="stroke">عقار الرياض</text>
+<rect x="325" y="197" width="550" height="56" rx="28" fill="#0a2117" stroke="#d3b36d" stroke-width="2"/>
+<text x="600" y="234" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="28" font-weight="700" fill="#fff0c4">سوق العقارات داخل روبلوكس</text>
+<path d="M60 288H290M910 288H1140" stroke="#d1ad64" stroke-width="2" opacity=".5"/>
+<text x="600" y="605" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="15" fill="#d7c28e" opacity=".9">فلل • شقق • سوق اللاعبين • عقارات افتراضية</text>
+</svg>
