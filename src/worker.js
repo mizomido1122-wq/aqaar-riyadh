@@ -340,6 +340,8 @@ async function handleApi(request, env) {
          WHERE l.owner_id=? ORDER BY l.created_at DESC LIMIT 100`
       ).bind(auth.user.roblox_id).all();
     } else {
+      // Publish listings that were waiting for manual review in the previous version.
+      await env.DB.prepare("UPDATE listings SET status='available' WHERE status='pending'").run();
       rows = await env.DB.prepare(
         `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar
          FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
@@ -366,10 +368,10 @@ async function handleApi(request, env) {
     if (!Number.isInteger(area) || area < 0 || area > 100000 || !Number.isInteger(rooms) || rooms < 0 || rooms > 100) return json({ error: 'المساحة أو عدد الغرف غير صحيح.' }, 400);
     const result = await env.DB.prepare(
       `INSERT INTO listings (owner_id,title,property_type,district,price,area,rooms,description,photo_key,status)
-       VALUES (?,?,?,?,?,?,?,?,?,'pending')`
+       VALUES (?,?,?,?,?,?,?,?,?,'available')`
     ).bind(auth.user.roblox_id, title, type, district, price, area, rooms, description, photoKey).run();
-    await notifyAdmins(env, 'طلب عقار جديد', `أضاف ${auth.user.display_name} عقاراً جديداً باسم «${title}» وينتظر مراجعة الإدارة.`);
-    return json({ ok: true, id: result.meta.last_row_id, message: 'تم إرسال العقار للمراجعة. سيظهر بعد موافقة الإدارة.' });
+    await notifyAdmins(env, 'عرض عقار جديد', `نشر ${auth.user.display_name} عقاراً جديداً باسم «${title}» وهو متاح الآن في السوق.`);
+    return json({ ok: true, id: result.meta.last_row_id, message: 'تم نشر العقار في السوق، وسيظهر للجميع الآن.' });
   }
 
   if (path === '/api/images' && method === 'POST') {
