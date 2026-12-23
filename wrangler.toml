@@ -1,0 +1,22 @@
+name = "aqaar-riyadh"
+main = "src/worker.js"
+compatibility_date = "2026-12-23"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[vars]
+STARTING_BALANCE = "200000"
+# ضع Roblox User ID الخاص بك هنا. أضف عدة أرقام بفواصل.
+ADMIN_USER_IDS = "PUT_YOUR_ROBLOX_USER_ID_HERE"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aqaar-riyadh-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "aqaar-riyadh-photos"

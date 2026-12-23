@@ -1,0 +1,455 @@
+const COOKIE_NAME = 'ar_session';
+const SESSION_SECONDS = 60 * 60 * 24 * 30;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+function b64url(bytes) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+function randomToken(size = 32) {
+  const bytes = new Uint8Array(size);
+  crypto.getRandomValues(bytes);
+  return b64url(bytes);
+}
+async function sha256(value) {
+  const data = new TextEncoder().encode(value);
+  return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
+}
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }
+  });
+}
+function redirect(url, headers = {}) {
+  return new Response(null, { status: 302, headers: { Location: url, ...headers } });
+}
+function parseCookies(header = '') {
+  const out = {};
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i > -1) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+function cookie(value, maxAge = SESSION_SECONDS) {
+  return `${COOKIE_NAME}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+function isAdmin(user, env) {
+  if (!user) return false;
+  const ids = String(env.ADMIN_USER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  return ids.includes(String(user.roblox_id));
+}
+function sameOrigin(request) {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true;
+  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
+}
+async function readJson(request) {
+  const type = request.headers.get('content-type') || '';
+  if (!type.includes('application/json')) throw new Error('INVALID_CONTENT_TYPE');
+  return await request.json();
+}
+async function currentUser(request, env) {
+  const token = parseCookies(request.headers.get('Cookie') || '')[COOKIE_NAME];
+  if (!token) return null;
+  const tokenHash = await sha256(token);
+  const row = await env.DB.prepare(
+    `SELECT u.roblox_id, u.username, u.display_name, u.avatar_url, u.balance, u.is_blocked
+     FROM sessions s JOIN users u ON u.roblox_id = s.roblox_id
+     WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1`
+  ).bind(tokenHash, Math.floor(Date.now() / 1000)).first();
+  if (!row || row.is_blocked) return null;
+  return row;
+}
+async function requireUser(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) return { error: json({ error: 'يلزم تسجيل الدخول بحساب Roblox أولاً.' }, 401) };
+  return { user };
+}
+async function requireAdmin(request, env) {
+  const auth = await requireUser(request, env);
+  if (auth.error) return auth;
+  if (!isAdmin(auth.user, env)) return { error: json({ error: 'هذه الصفحة مخصصة للإدارة فقط.' }, 403) };
+  return auth;
+}
+function cleanText(value, max = 500) {
+  return String(value ?? '').trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max);
+}
+function positiveInt(value, max = 100000000) {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n <= 0 || n > max) return null;
+  return n;
+}
+function mapError(error) {
+  const message = String(error?.message || error || 'UNKNOWN');
+  const known = {
+    INSUFFICIENT_BALANCE: 'رصيدك لا يكفي لشراء هذا البيت.',
+    LISTING_UNAVAILABLE: 'هذا العقار لم يعد متاحاً للشراء.',
+    CANNOT_BUY_OWN: 'لا يمكنك شراء عقارك بنفسك.',
+    PRICE_CHANGED: 'تغير سعر العقار. حدّث الصفحة وحاول مجدداً.',
+    BUYER_NOT_FOUND: 'حساب المشتري غير موجود.'
+  };
+  return known[message] || message;
+}
+async function notifyAdmins(env, title, body) {
+  const ids = String(env.ADMIN_USER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!ids.length) return;
+  const statements = ids.map(id => env.DB.prepare(
+    'INSERT INTO notifications (roblox_id, kind, title, body) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE roblox_id = ?)'
+  ).bind(id, 'admin', title, body, id));
+  if (statements.length) await env.DB.batch(statements);
+}
+
+async function authStart(request, env) {
+  const clientId = env.ROBLOX_CLIENT_ID;
+  if (!clientId) return new Response('لم يتم إعداد تسجيل الدخول في Roblox بعد. أضف ROBLOX_CLIENT_ID في إعدادات Worker.', { status: 503 });
+  const state = randomToken(32);
+  const verifier = randomToken(48);
+  const challenge = await sha256(verifier);
+  const stateHash = await sha256(state);
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(now).run();
+  await env.DB.prepare('INSERT INTO oauth_states (state_hash, code_verifier, expires_at) VALUES (?, ?, ?)')
+    .bind(stateHash, verifier, now + 600).run();
+  const callback = new URL('/auth/callback', request.url).toString();
+  const authorize = new URL('https://apis.roblox.com/oauth/v1/authorize');
+  authorize.search = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: callback,
+    scope: 'openid profile',
+    response_type: 'code',
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    state,
+    prompt: 'select_account'
+  }).toString();
+  return redirect(authorize.toString());
+}
+
+async function authCallback(request, env) {
+  const url = new URL(request.url);
+  if (url.searchParams.get('error')) return redirect('/?login_error=cancelled');
+  const code = url.searchParams.get('code');
+  const state = url.searchParams.get('state');
+  if (!code || !state) return redirect('/?login_error=invalid');
+  const stateHash = await sha256(state);
+  const now = Math.floor(Date.now() / 1000);
+  const saved = await env.DB.prepare('SELECT code_verifier FROM oauth_states WHERE state_hash = ? AND expires_at > ?')
+    .bind(stateHash, now).first();
+  await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash = ?').bind(stateHash).run();
+  if (!saved) return redirect('/?login_error=expired');
+
+  const callback = new URL('/auth/callback', request.url).toString();
+  const form = new URLSearchParams({
+    grant_type: 'authorization_code',
+    code,
+    client_id: env.ROBLOX_CLIENT_ID,
+    redirect_uri: callback,
+    code_verifier: saved.code_verifier
+  });
+  const tokenResponse = await fetch('https://apis.roblox.com/oauth/v1/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form
+  });
+  if (!tokenResponse.ok) return redirect('/?login_error=token');
+  const token = await tokenResponse.json();
+  const profileResponse = await fetch('https://apis.roblox.com/oauth/v1/userinfo', {
+    headers: { Authorization: `Bearer ${token.access_token}` }
+  });
+  if (!profileResponse.ok) return redirect('/?login_error=profile');
+  const profile = await profileResponse.json();
+  const robloxId = cleanText(profile.sub, 32);
+  if (!/^\d+$/.test(robloxId)) return redirect('/?login_error=profile');
+  const username = cleanText(profile.preferred_username || profile.nickname || profile.name || `Player${robloxId}`, 50);
+  const displayName = cleanText(profile.name || profile.nickname || username, 50);
+  let avatar = cleanText(profile.picture || '', 1000);
+  if (!avatar) avatar = `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(robloxId)}&width=150&height=150&format=png`;
+  const starting = positiveInt(env.STARTING_BALANCE || 200000, 100000000) || 200000;
+  await env.DB.prepare(
+    `INSERT INTO users (roblox_id, username, display_name, avatar_url, balance)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(roblox_id) DO UPDATE SET username=excluded.username, display_name=excluded.display_name,
+       avatar_url=excluded.avatar_url, updated_at=datetime('now')`
+  ).bind(robloxId, username, displayName, avatar, starting).run();
+  const user = await env.DB.prepare('SELECT is_blocked FROM users WHERE roblox_id = ?').bind(robloxId).first();
+  if (user?.is_blocked) return redirect('/?login_error=blocked');
+  const session = randomToken(32);
+  const sessionHash = await sha256(session);
+  await env.DB.prepare('INSERT INTO sessions (token_hash, roblox_id, expires_at) VALUES (?, ?, ?)')
+    .bind(sessionHash, robloxId, now + SESSION_SECONDS).run();
+  return redirect('/', { 'Set-Cookie': cookie(session) });
+}
+
+async function handleApi(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(request)) return json({ error: 'طلب غير مسموح.' }, 403);
+
+  if (path === '/api/config' && method === 'GET') {
+    return json({ loginEnabled: Boolean(env.ROBLOX_CLIENT_ID), startingBalance: Number(env.STARTING_BALANCE || 200000) });
+  }
+
+  if (path === '/api/me' && method === 'GET') {
+    const user = await currentUser(request, env);
+    if (!user) return json({ user: null });
+    const count = await env.DB.prepare('SELECT COUNT(*) AS unread FROM notifications WHERE roblox_id = ? AND is_read = 0').bind(user.roblox_id).first();
+    return json({ user: { ...user, isAdmin: isAdmin(user, env) }, unread: count?.unread || 0 });
+  }
+
+  if (path === '/api/logout' && method === 'POST') {
+    const token = parseCookies(request.headers.get('Cookie') || '')[COOKIE_NAME];
+    if (token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run();
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
+  }
+
+  if (path === '/api/listings' && method === 'GET') {
+    const mine = url.searchParams.get('mine') === '1';
+    let rows;
+    if (mine) {
+      const auth = await requireUser(request, env); if (auth.error) return auth.error;
+      rows = await env.DB.prepare(
+        `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar
+         FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
+         WHERE l.owner_id=? ORDER BY l.created_at DESC LIMIT 100`
+      ).bind(auth.user.roblox_id).all();
+    } else {
+      rows = await env.DB.prepare(
+        `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar
+         FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
+         WHERE l.status='available' ORDER BY l.created_at DESC LIMIT 100`
+      ).all();
+    }
+    return json({ listings: rows.results || [] });
+  }
+
+  if (path === '/api/listings' && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    const body = await readJson(request);
+    const title = cleanText(body.title, 70);
+    const type = cleanText(body.type, 20);
+    const district = cleanText(body.district, 60);
+    const price = positiveInt(body.price, 50000000);
+    const area = Number(body.area || 0);
+    const rooms = Number(body.rooms || 0);
+    const description = cleanText(body.description, 600);
+    const photoKey = cleanText(body.photoKey, 300);
+    if (!title || !['فيلا','شقة','أرض','استراحة'].includes(type) || !district || !price || !photoKey.startsWith(`users/${auth.user.roblox_id}/`)) {
+      return json({ error: 'تأكد من اسم العقار ونوعه والحي والسعر وصورة العقار.' }, 400);
+    }
+    if (!Number.isInteger(area) || area < 0 || area > 100000 || !Number.isInteger(rooms) || rooms < 0 || rooms > 100) return json({ error: 'المساحة أو عدد الغرف غير صحيح.' }, 400);
+    const result = await env.DB.prepare(
+      `INSERT INTO listings (owner_id,title,property_type,district,price,area,rooms,description,photo_key,status)
+       VALUES (?,?,?,?,?,?,?,?,?,'pending')`
+    ).bind(auth.user.roblox_id, title, type, district, price, area, rooms, description, photoKey).run();
+    await notifyAdmins(env, 'طلب عقار جديد', `أضاف ${auth.user.display_name} عقاراً جديداً باسم «${title}» وينتظر مراجعة الإدارة.`);
+    return json({ ok: true, id: result.meta.last_row_id, message: 'تم إرسال العقار للمراجعة. سيظهر بعد موافقة الإدارة.' });
+  }
+
+  if (path === '/api/images' && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    if (!env.PHOTOS) return json({ error: 'لم يتم ربط مساحة الصور R2 بعد.' }, 503);
+    const form = await request.formData();
+    const file = form.get('image');
+    if (!file || typeof file.arrayBuffer !== 'function') return json({ error: 'اختر صورة للعقار.' }, 400);
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) return json({ error: 'الصورة يجب أن تكون JPG أو PNG أو WEBP.' }, 400);
+    if (file.size <= 0) return json({ error: 'ملف الصورة فارغ.' }, 400);
+    if (file.size > MAX_IMAGE_BYTES) return json({ error: 'حجم الصورة أكبر من 5 ميجابايت.' }, 400);
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const key = `users/${auth.user.roblox_id}/${Date.now()}-${randomToken(8)}.${ext}`;
+    await env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=86400' } });
+    return json({ ok: true, photoKey: key, url: `/images/${key}` });
+  }
+
+  const buyMatch = path.match(/^\/api\/listings\/(\d+)\/buy$/);
+  if (buyMatch && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    try {
+      const result = await env.DB.prepare(
+        `INSERT INTO transactions (listing_id,buyer_id,seller_id,amount)
+         SELECT id, ?, owner_id, price FROM listings WHERE id=? AND status='available'`
+      ).bind(auth.user.roblox_id, Number(buyMatch[1])).run();
+      if (!result.meta.changes) return json({ error: 'هذا العقار غير متاح أو تمت إزالته.' }, 409);
+      const fresh = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first();
+      return json({ ok: true, balance: fresh?.balance ?? auth.user.balance, message: 'تم الشراء. تم إرسال إشعار إلى صاحب العقار.' });
+    } catch (error) {
+      return json({ error: mapError(error) }, 400);
+    }
+  }
+
+  if (path === '/api/notifications' && method === 'GET') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    const rows = await env.DB.prepare('SELECT id,kind,title,body,is_read,created_at FROM notifications WHERE roblox_id=? ORDER BY id DESC LIMIT 60')
+      .bind(auth.user.roblox_id).all();
+    return json({ notifications: rows.results || [] });
+  }
+  if (path === '/api/notifications/read-all' && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await env.DB.prepare('UPDATE notifications SET is_read=1 WHERE roblox_id=?').bind(auth.user.roblox_id).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/api/transactions' && method === 'GET') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    const rows = await env.DB.prepare(
+      `SELECT t.id,t.amount,t.created_at,l.title,l.district,l.property_type,l.photo_key,t.buyer_id,t.seller_id
+       FROM transactions t JOIN listings l ON l.id=t.listing_id
+       WHERE t.buyer_id=? OR t.seller_id=? ORDER BY t.id DESC LIMIT 50`
+    ).bind(auth.user.roblox_id, auth.user.roblox_id).all();
+    return json({ transactions: rows.results || [] });
+  }
+
+  const readNotif = path.match(/^\/api\/notifications\/(\d+)\/read$/);
+  if (readNotif && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await env.DB.prepare('UPDATE notifications SET is_read=1 WHERE id=? AND roblox_id=?').bind(Number(readNotif[1]), auth.user.roblox_id).run();
+    return json({ ok: true });
+  }
+
+  const removeMatch = path.match(/^\/api\/listings\/(\d+)\/remove$/);
+  if (removeMatch && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    const result = await env.DB.prepare(
+      `UPDATE listings SET status='removed' WHERE id=? AND owner_id=? AND status IN ('pending','available')`
+    ).bind(Number(removeMatch[1]), auth.user.roblox_id).run();
+    if (!result.meta.changes) return json({ error: 'لا يمكن حذف هذا العقار.' }, 400);
+    return json({ ok: true });
+  }
+
+  // Admin APIs
+  if (path.startsWith('/api/admin/')) {
+    const auth = await requireAdmin(request, env); if (auth.error) return auth.error;
+    if (path === '/api/admin/dashboard' && method === 'GET') {
+      const [users, pending, available, sold, money, tx] = await Promise.all([
+        env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE is_blocked=0').first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM listings WHERE status='pending'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM listings WHERE status='available'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM listings WHERE status='sold'").first(),
+        env.DB.prepare('SELECT COALESCE(SUM(balance),0) AS n FROM users').first(),
+        env.DB.prepare('SELECT COUNT(*) AS n FROM transactions').first()
+      ]);
+      return json({ stats: { users: users.n, pending: pending.n, available: available.n, sold: sold.n, money: money.n, transactions: tx.n } });
+    }
+    if (path === '/api/admin/listings' && method === 'GET') {
+      const status = cleanText(url.searchParams.get('status') || 'pending', 20);
+      const allowed = ['pending','available','sold','rejected','removed'];
+      if (!allowed.includes(status)) return json({ error: 'فلتر غير صحيح.' }, 400);
+      const rows = await env.DB.prepare(
+        `SELECT l.*,u.display_name AS owner_name,u.username AS owner_username,u.avatar_url AS owner_avatar
+         FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
+         WHERE l.status=? ORDER BY l.id DESC LIMIT 100`
+      ).bind(status).all();
+      return json({ listings: rows.results || [] });
+    }
+    if (path === '/api/admin/users' && method === 'GET') {
+      const q = cleanText(url.searchParams.get('q') || '', 80);
+      const rows = await env.DB.prepare(
+        `SELECT roblox_id,username,display_name,avatar_url,balance,is_blocked,created_at
+         FROM users WHERE username LIKE ? OR display_name LIKE ? OR roblox_id LIKE ?
+         ORDER BY created_at DESC LIMIT 50`
+      ).bind(`%${q}%`,`%${q}%`,`%${q}%`).all();
+      return json({ users: rows.results || [] });
+    }
+    if (path === '/api/admin/transactions' && method === 'GET') {
+      const rows = await env.DB.prepare(
+        `SELECT t.id,t.amount,t.created_at,t.buyer_id,t.seller_id,l.title,
+          b.username AS buyer_name,s.username AS seller_name
+         FROM transactions t JOIN listings l ON l.id=t.listing_id
+         JOIN users b ON b.roblox_id=t.buyer_id LEFT JOIN users s ON s.roblox_id=t.seller_id
+         ORDER BY t.id DESC LIMIT 60`
+      ).all();
+      return json({ transactions: rows.results || [] });
+    }
+
+    const moneyMatch = path.match(/^\/api\/admin\/users\/(\d+)\/balance$/);
+    if (moneyMatch && method === 'POST') {
+      const targetId = moneyMatch[1];
+      const body = await readJson(request);
+      const delta = Number(body.delta);
+      const note = cleanText(body.note, 180);
+      if (!Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 100000000) return json({ error: 'أدخل مبلغاً صحيحاً.' }, 400);
+      const changed = await env.DB.prepare('UPDATE users SET balance=balance+?,updated_at=datetime(\'now\') WHERE roblox_id=? AND balance+?>=0')
+        .bind(delta, targetId, delta).run();
+      if (!changed.meta.changes) return json({ error: 'اللاعب غير موجود أو أن الخصم أكبر من رصيده.' }, 400);
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO money_logs (admin_id,target_id,delta,note) VALUES (?,?,?,?)').bind(auth.user.roblox_id,targetId,delta,note),
+        env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
+          .bind(targetId,'money',delta>0?'تمت إضافة رصيد إلى حسابك':'تم تعديل رصيد حسابك',`${delta>0?'أضافت الإدارة':'خصمت الإدارة'} ${Math.abs(delta).toLocaleString('en-US')} ريال عقار. ${note}`)
+      ]);
+      const updated = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(targetId).first();
+      return json({ ok: true, balance: updated?.balance });
+    }
+
+    const reviewMatch = path.match(/^\/api\/admin\/listings\/(\d+)\/review$/);
+    if (reviewMatch && method === 'POST') {
+      const body = await readJson(request);
+      const status = body.status === 'available' ? 'available' : body.status === 'rejected' ? 'rejected' : null;
+      if (!status) return json({ error: 'قرار المراجعة غير صحيح.' }, 400);
+      const row = await env.DB.prepare('SELECT owner_id,title FROM listings WHERE id=? AND status=\'pending\'').bind(Number(reviewMatch[1])).first();
+      if (!row) return json({ error: 'طلب العقار غير موجود أو تمت مراجعته.' }, 404);
+      const result = await env.DB.prepare('UPDATE listings SET status=? WHERE id=? AND status=\'pending\'').bind(status,Number(reviewMatch[1])).run();
+      if (!result.meta.changes) return json({ error: 'تعذر تحديث العقار.' }, 409);
+      if (row.owner_id) await env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
+        .bind(row.owner_id,'listing',status==='available'?'تمت الموافقة على عقارك':'تم رفض إعلان العقار',status==='available'?`تم نشر «${row.title}» وأصبح متاحاً للاعبين.`:`لم تتم الموافقة على «${row.title}». راجع بيانات الصورة والوصف.`).run();
+      return json({ ok: true });
+    }
+
+    const blockMatch = path.match(/^\/api\/admin\/users\/(\d+)\/block$/);
+    if (blockMatch && method === 'POST') {
+      const targetId = blockMatch[1];
+      if (targetId === auth.user.roblox_id) return json({ error: 'لا يمكنك حظر حسابك بنفسك.' }, 400);
+      const body = await readJson(request);
+      const blocked = body.blocked ? 1 : 0;
+      const result = await env.DB.prepare('UPDATE users SET is_blocked=? WHERE roblox_id=?').bind(blocked,targetId).run();
+      if (!result.meta.changes) return json({ error: 'اللاعب غير موجود.' }, 404);
+      if (blocked) await env.DB.prepare('DELETE FROM sessions WHERE roblox_id=?').bind(targetId).run();
+      return json({ ok: true });
+    }
+
+    if (path === '/api/admin/broadcast' && method === 'POST') {
+      const body = await readJson(request);
+      const title = cleanText(body.title, 80);
+      const message = cleanText(body.message, 350);
+      if (!title || !message) return json({ error: 'اكتب عنوان الرسالة ونصها.' }, 400);
+      const rows = await env.DB.prepare('SELECT roblox_id FROM users WHERE is_blocked=0 LIMIT 500').all();
+      const statements = (rows.results || []).map(u => env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)').bind(u.roblox_id,'broadcast',title,message));
+      if (statements.length) await env.DB.batch(statements);
+      return json({ ok: true, sent: statements.length });
+    }
+  }
+
+  return json({ error: 'المسار غير موجود.' }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      const url = new URL(request.url);
+      if (url.pathname === '/health') return json({ ok: true, service: 'aqaar-riyadh' });
+      if (url.pathname === '/auth/roblox' && request.method === 'GET') return await authStart(request, env);
+      if (url.pathname === '/auth/callback' && request.method === 'GET') return await authCallback(request, env);
+      if (url.pathname.startsWith('/api/')) return await handleApi(request, env);
+      if (url.pathname.startsWith('/images/')) {
+        if (!env.PHOTOS) return new Response('Photos storage is not configured', { status: 503 });
+        const key = decodeURIComponent(url.pathname.slice('/images/'.length));
+        if (!key || key.includes('..')) return new Response('Not found', { status: 404 });
+        const object = await env.PHOTOS.get(key);
+        if (!object) return new Response('Not found', { status: 404 });
+        const headers = new Headers();
+        object.writeHttpMetadata(headers);
+        headers.set('Cache-Control', 'public, max-age=86400');
+        headers.set('X-Content-Type-Options', 'nosniff');
+        return new Response(object.body, { headers });
+      }
+      if (env.ASSETS) return await env.ASSETS.fetch(request);
+      return new Response('Assets binding is not configured.', { status: 500 });
+    } catch (error) {
+      console.error('AQAR_ERROR', error?.stack || error);
+      if (new URL(request.url).pathname.startsWith('/api/')) return json({ error: mapError(error) }, 500);
+      return new Response('حدث خطأ غير متوقع. حاول مرة أخرى.', { status: 500 });
+    }
+  }
+};

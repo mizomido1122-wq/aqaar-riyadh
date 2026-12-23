@@ -1,0 +1,14 @@
+{
+  "name": "aqaar-riyadh",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Aqaar Riyadh Roblox real-estate community platform",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute aqaar-riyadh-db --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

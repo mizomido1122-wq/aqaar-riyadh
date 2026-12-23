@@ -1,0 +1,117 @@
+CREATE TABLE IF NOT EXISTS users (
+  roblox_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  avatar_url TEXT,
+  balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0),
+  is_blocked INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  roblox_id TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS oauth_states (
+  state_hash TEXT PRIMARY KEY,
+  code_verifier TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS listings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id TEXT,
+  title TEXT NOT NULL,
+  property_type TEXT NOT NULL,
+  district TEXT NOT NULL,
+  price INTEGER NOT NULL CHECK(price > 0),
+  area INTEGER NOT NULL DEFAULT 0,
+  rooms INTEGER NOT NULL DEFAULT 0,
+  description TEXT NOT NULL DEFAULT '',
+  photo_key TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','available','sold','rejected','removed')),
+  sold_to TEXT,
+  sold_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(owner_id) REFERENCES users(roblox_id),
+  FOREIGN KEY(sold_to) REFERENCES users(roblox_id)
+);
+CREATE INDEX IF NOT EXISTS idx_listings_status_created ON listings(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_listings_owner ON listings(owner_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  listing_id INTEGER NOT NULL UNIQUE,
+  buyer_id TEXT NOT NULL,
+  seller_id TEXT,
+  amount INTEGER NOT NULL CHECK(amount > 0),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(listing_id) REFERENCES listings(id),
+  FOREIGN KEY(buyer_id) REFERENCES users(roblox_id),
+  FOREIGN KEY(seller_id) REFERENCES users(roblox_id)
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  roblox_id TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'message',
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(roblox_id, is_read, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS money_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  delta INTEGER NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(admin_id) REFERENCES users(roblox_id),
+  FOREIGN KEY(target_id) REFERENCES users(roblox_id)
+);
+
+-- These triggers make a purchase atomic: balance checks, payment, sale status,
+-- seller proceeds, and both notifications happen in the same database transaction.
+CREATE TRIGGER IF NOT EXISTS protect_transaction_before_insert
+BEFORE INSERT ON transactions
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM users WHERE roblox_id = NEW.buyer_id)
+    THEN RAISE(ABORT, 'BUYER_NOT_FOUND') END;
+  SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM listings WHERE id = NEW.listing_id AND status = 'available')
+    THEN RAISE(ABORT, 'LISTING_UNAVAILABLE') END;
+  SELECT CASE WHEN NEW.amount != (SELECT price FROM listings WHERE id = NEW.listing_id)
+    THEN RAISE(ABORT, 'PRICE_CHANGED') END;
+  SELECT CASE WHEN COALESCE((SELECT owner_id FROM listings WHERE id = NEW.listing_id), '') = NEW.buyer_id
+    THEN RAISE(ABORT, 'CANNOT_BUY_OWN') END;
+  SELECT CASE WHEN (SELECT balance FROM users WHERE roblox_id = NEW.buyer_id) < NEW.amount
+    THEN RAISE(ABORT, 'INSUFFICIENT_BALANCE') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS process_transaction_after_insert
+AFTER INSERT ON transactions
+BEGIN
+  UPDATE users SET balance = balance - NEW.amount, updated_at = datetime('now')
+    WHERE roblox_id = NEW.buyer_id;
+  UPDATE users SET balance = balance + NEW.amount, updated_at = datetime('now')
+    WHERE roblox_id = NEW.seller_id AND NEW.seller_id IS NOT NULL;
+  UPDATE listings SET status = 'sold', sold_to = NEW.buyer_id, sold_at = datetime('now')
+    WHERE id = NEW.listing_id;
+  INSERT INTO notifications (roblox_id, kind, title, body)
+    SELECT owner_id, 'sale', 'تم بيع عقارك',
+      'تم شراء «' || title || '» بواسطة لاعب آخر. تمت إضافة قيمة البيع إلى رصيدك.'
+    FROM listings WHERE id = NEW.listing_id AND owner_id IS NOT NULL;
+  INSERT INTO notifications (roblox_id, kind, title, body)
+    SELECT NEW.buyer_id, 'purchase', 'تم شراء البيت بنجاح',
+      'أصبحت «' || title || '» ضمن عقاراتك. تم خصم قيمة الشراء من رصيدك.'
+    FROM listings WHERE id = NEW.listing_id;
+END;
