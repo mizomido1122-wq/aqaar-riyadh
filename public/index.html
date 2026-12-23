@@ -417,7 +417,7 @@
     <span><span class="brand-name">عقار الرياض</span><span class="brand-sub">سوق العقارات داخل روبلوكس</span></span>
   </a>
   <nav class="navlinks" aria-label="التنقل">
-    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button>
+    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button id="adminNavButton" data-page="admin" class="hidden">الإدارة</button>
   </nav>
   <div class="nav-actions"><span id="walletMini" class="wallet-mini hidden">◈ <b id="miniBalance">0</b> ريال عقار</span><button id="loginBtn" class="btn btn-gold btn-small" data-login>دخول</button><div id="userMini" class="user-mini hidden"><img id="miniAvatar" class="avatar" src="" alt="صورة اللاعب"><span class="user-name" id="miniName"></span></div><button id="bellBtn" class="icon-btn hidden" data-page="notifications" aria-label="الإشعارات">♧</button><button id="soundToggle" class="sound-toggle" type="button" aria-label="كتم أصوات الموقع" aria-pressed="true" title="صوت الموقع يعمل">♫</button><button class="icon-btn mobile-menu" data-page="market">☰</button></div>
 </div></header>
@@ -533,7 +533,7 @@
     if(page==='account') loadAccount(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='chat') loadChat();
   };
   function syncHeader(){
-    const logged=!!state.me;$('#loginBtn').classList.toggle('hidden',logged);$('#loginBtn').disabled=!state.config.loginEnabled;$('#loginBtn').textContent=state.config.loginEnabled?'دخول':'الدخول غير مفعّل';$('#userMini').classList.toggle('hidden',!logged);$('#walletMini').classList.toggle('hidden',!logged);$('#bellBtn').classList.toggle('hidden',!logged);
+    const logged=!!state.me;$('#loginBtn').classList.toggle('hidden',logged);$('#loginBtn').disabled=!state.config.loginEnabled;$('#loginBtn').textContent=state.config.loginEnabled?'دخول':'الدخول غير مفعّل';$('#userMini').classList.toggle('hidden',!logged);$('#walletMini').classList.toggle('hidden',!logged);$('#bellBtn').classList.toggle('hidden',!logged);$('#adminNavButton')?.classList.toggle('hidden',!logged||!state.me?.isAdmin);
     if(logged){$('#miniName').textContent=state.me.display_name||state.me.username;$('#miniAvatar').src=state.me.avatar_url||'';$('#miniBalance').textContent=money(state.me.balance);}
   }
   function card(item){
