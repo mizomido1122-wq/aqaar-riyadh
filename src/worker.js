@@ -183,7 +183,8 @@ async function requireUser(request, env) {
 async function requireAdmin(request, env) {
   const auth = await requireUser(request, env);
   if (auth.error) return auth;
-  if (!isAdmin(auth.user, env)) return { error: json({ error: 'هذه الصفحة مخصصة للإدارة فقط.' }, 403) };
+  // The admin panel is unlocked by a high-entropy Cloudflare Secret.
+  // A normal signed-in site account is still required for every admin request.
   const expectedKey = String(env.ADMIN_PANEL_KEY || '');
   const suppliedKey = request.headers.get('X-Admin-Key') || '';
   if (!expectedKey) return { error: json({ error: 'رمز الإدارة غير مضبوط. أضف ADMIN_PANEL_KEY كـ Secret في إعدادات Cloudflare Worker.' }, 503) };
