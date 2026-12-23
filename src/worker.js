@@ -1,6 +1,6 @@
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 900 * 1024;
 
 function b64url(bytes) {
   let s = '';
@@ -251,16 +251,17 @@ async function handleApi(request, env) {
 
   if (path === '/api/images' && method === 'POST') {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
-    if (!env.PHOTOS) return json({ error: 'لم يتم ربط مساحة الصور R2 بعد.' }, 503);
     const form = await request.formData();
     const file = form.get('image');
     if (!file || typeof file.arrayBuffer !== 'function') return json({ error: 'اختر صورة للعقار.' }, 400);
     if (!['image/jpeg','image/png','image/webp'].includes(file.type)) return json({ error: 'الصورة يجب أن تكون JPG أو PNG أو WEBP.' }, 400);
     if (file.size <= 0) return json({ error: 'ملف الصورة فارغ.' }, 400);
-    if (file.size > MAX_IMAGE_BYTES) return json({ error: 'حجم الصورة أكبر من 5 ميجابايت.' }, 400);
-    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-    const key = `users/${auth.user.roblox_id}/${Date.now()}-${randomToken(8)}.${ext}`;
-    await env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=86400' } });
+    if (file.size > MAX_IMAGE_BYTES) return json({ error: 'حجم الصورة بعد الضغط يجب ألا يتجاوز 900 كيلوبايت. اختر صورة أصغر.' }, 400);
+    const key = `users/${auth.user.roblox_id}/${Date.now()}-${randomToken(8)}.jpg`;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    await env.DB.prepare(
+      'INSERT INTO property_images (photo_key, owner_id, content_type, image_data) VALUES (?, ?, ?, ?)'
+    ).bind(key, auth.user.roblox_id, file.type, bytes).run();
     return json({ ok: true, photoKey: key, url: `/images/${key}` });
   }
 
@@ -433,16 +434,18 @@ export default {
       if (url.pathname === '/auth/callback' && request.method === 'GET') return await authCallback(request, env);
       if (url.pathname.startsWith('/api/')) return await handleApi(request, env);
       if (url.pathname.startsWith('/images/')) {
-        if (!env.PHOTOS) return new Response('Photos storage is not configured', { status: 503 });
         const key = decodeURIComponent(url.pathname.slice('/images/'.length));
         if (!key || key.includes('..')) return new Response('Not found', { status: 404 });
-        const object = await env.PHOTOS.get(key);
-        if (!object) return new Response('Not found', { status: 404 });
-        const headers = new Headers();
-        object.writeHttpMetadata(headers);
-        headers.set('Cache-Control', 'public, max-age=86400');
-        headers.set('X-Content-Type-Options', 'nosniff');
-        return new Response(object.body, { headers });
+        const image = await env.DB.prepare(
+          'SELECT content_type, image_data FROM property_images WHERE photo_key = ? LIMIT 1'
+        ).bind(key).first();
+        if (!image) return new Response('Not found', { status: 404 });
+        const headers = new Headers({
+          'Content-Type': image.content_type || 'image/jpeg',
+          'Cache-Control': 'public, max-age=86400',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        return new Response(image.image_data, { headers });
       }
       if (env.ASSETS) return await env.ASSETS.fetch(request);
       return new Response('Assets binding is not configured.', { status: 500 });
