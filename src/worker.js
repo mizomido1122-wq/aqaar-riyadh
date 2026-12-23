@@ -74,13 +74,63 @@ async function ensureChatSchema(env) {
       receiver_id TEXT NOT NULL,
       body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 500),
       is_read INTEGER NOT NULL DEFAULT 0,
+      message_type TEXT NOT NULL DEFAULT 'text',
+      audio_id INTEGER,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
       FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
     )
   `).run();
+  // Migrate existing chat tables without deleting old messages.
+  try { await env.DB.prepare("ALTER TABLE direct_messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'text'").run(); } catch (_) {}
+  try { await env.DB.prepare("ALTER TABLE direct_messages ADD COLUMN audio_id INTEGER").run(); } catch (_) {}
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_direct_messages_pair ON direct_messages(sender_id, receiver_id, id DESC)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_direct_messages_inbox ON direct_messages(receiver_id, is_read, id DESC)').run();
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS chat_audio (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender_id TEXT NOT NULL,
+      receiver_id TEXT NOT NULL,
+      content_type TEXT NOT NULL,
+      audio_data BLOB NOT NULL,
+      duration_seconds INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+      FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+    )
+  `).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_chat_audio_sender ON chat_audio(sender_id, created_at DESC)').run();
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS chat_calls (
+      call_id TEXT PRIMARY KEY,
+      caller_id TEXT NOT NULL,
+      callee_id TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('ringing','active','rejected','ended','expired')),
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      FOREIGN KEY(caller_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+      FOREIGN KEY(callee_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+    )
+  `).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_chat_calls_participants ON chat_calls(caller_id, callee_id, status, expires_at)').run();
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS chat_call_signals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      call_id TEXT NOT NULL,
+      sender_id TEXT NOT NULL,
+      receiver_id TEXT NOT NULL,
+      signal_type TEXT NOT NULL CHECK(signal_type IN ('offer','answer','ice')),
+      payload TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY(call_id) REFERENCES chat_calls(call_id) ON DELETE CASCADE,
+      FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+      FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+    )
+  `).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_chat_call_signals_poll ON chat_call_signals(call_id, receiver_id, id)').run();
   chatSchemaReady = true;
 }
 
@@ -575,11 +625,162 @@ async function handleApi(request, env) {
         'UPDATE direct_messages SET is_read=1 WHERE sender_id=? AND receiver_id=? AND is_read=0'
       ).bind(otherId,auth.user.roblox_id).run();
       const rows = await env.DB.prepare(
-        `SELECT id,sender_id,receiver_id,body,is_read,created_at FROM direct_messages
-         WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)
-         ORDER BY id DESC LIMIT 100`
+        `SELECT m.id,m.sender_id,m.receiver_id,m.body,m.is_read,m.message_type,m.audio_id,m.created_at,
+          a.duration_seconds AS audio_duration
+         FROM direct_messages m LEFT JOIN chat_audio a ON a.id=m.audio_id
+         WHERE (m.sender_id=? AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=?)
+         ORDER BY m.id DESC LIMIT 100`
       ).bind(auth.user.roblox_id,otherId,otherId,auth.user.roblox_id).all();
       return json({ player: other, messages: (rows.results || []).reverse() });
+    }
+
+    const voiceFileMatch = path.match(/^\/api\/chat\/voice\/(\d+)$/);
+    if (voiceFileMatch && method === 'GET') {
+      const audio = await env.DB.prepare(
+        `SELECT a.content_type,a.audio_data FROM chat_audio a
+         JOIN direct_messages m ON m.audio_id=a.id
+         WHERE a.id=? AND (m.sender_id=? OR m.receiver_id=?) LIMIT 1`
+      ).bind(Number(voiceFileMatch[1]),auth.user.roblox_id,auth.user.roblox_id).first();
+      if (!audio) return new Response('Not found', { status: 404 });
+      return new Response(audio.audio_data, {
+        headers: {
+          'Content-Type': audio.content_type || 'audio/webm',
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Disposition': 'inline'
+        }
+      });
+    }
+
+    if (path === '/api/chat/voice' && method === 'POST') {
+      const form = await request.formData();
+      const receiverId = cleanText(form.get('receiverId') || '', 32);
+      const duration = Number(form.get('duration') || 0);
+      const file = form.get('audio');
+      if (!/^\d+$/.test(receiverId) || receiverId === String(auth.user.roblox_id)) return json({ error: 'اختر لاعباً صحيحاً.' }, 400);
+      if (!file || typeof file.arrayBuffer !== 'function') return json({ error: 'لم يتم تسجيل الرسالة الصوتية.' }, 400);
+      const allowedAudio = ['audio/webm','audio/mp4','audio/ogg','audio/mpeg','audio/wav','audio/x-wav'];
+      const contentType = String(file.type || '').split(';')[0].toLowerCase();
+      if (!allowedAudio.includes(contentType)) return json({ error: 'صيغة التسجيل الصوتي غير مدعومة في هذا المتصفح.' }, 400);
+      if (file.size <= 0 || file.size > 600 * 1024) return json({ error: 'حجم التسجيل الصوتي يجب ألا يتجاوز 600 كيلوبايت.' }, 400);
+      if (!Number.isInteger(duration) || duration < 1 || duration > 60) return json({ error: 'مدة الرسالة الصوتية يجب ألا تتجاوز 60 ثانية.' }, 400);
+      const receiver = await env.DB.prepare('SELECT roblox_id FROM users WHERE roblox_id=? AND is_blocked=0').bind(receiverId).first();
+      if (!receiver) return json({ error: 'هذا اللاعب غير موجود أو محظور.' }, 404);
+      const recent = await env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id=? AND created_at>=datetime('now','-10 seconds')`
+      ).bind(auth.user.roblox_id).first();
+      if (Number(recent?.n || 0) >= 8) return json({ error: 'أرسلت رسائل كثيرة بسرعة. انتظر قليلاً.' }, 429);
+      const audioBytes = new Uint8Array(await file.arrayBuffer());
+      const audioResult = await env.DB.prepare(
+        'INSERT INTO chat_audio (sender_id,receiver_id,content_type,audio_data,duration_seconds) VALUES (?,?,?,?,?)'
+      ).bind(auth.user.roblox_id,receiverId,contentType,audioBytes,duration).run();
+      const audioId = Number(audioResult.meta.last_row_id);
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO direct_messages (sender_id,receiver_id,body,message_type,audio_id) VALUES (?,?,?,'audio',?)"
+        ).bind(auth.user.roblox_id,receiverId,'رسالة صوتية',audioId),
+        env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
+          .bind(receiverId,'chat','رسالة صوتية جديدة',`أرسل لك ${auth.user.display_name || auth.user.username} رسالة صوتية.`)
+      ]);
+      return json({ ok: true, audioId });
+    }
+
+    if (path === '/api/chat/call/incoming' && method === 'GET') {
+      const now = Math.floor(Date.now()/1000);
+      await env.DB.prepare("UPDATE chat_calls SET status='expired' WHERE status='ringing' AND expires_at<=?").bind(now).run();
+      const rows = await env.DB.prepare(
+        `SELECT c.call_id,c.created_at,u.roblox_id AS caller_id,u.username,u.display_name,u.avatar_url
+         FROM chat_calls c JOIN users u ON u.roblox_id=c.caller_id
+         WHERE c.callee_id=? AND c.status='ringing' AND c.expires_at>?
+         ORDER BY c.created_at DESC LIMIT 3`
+      ).bind(auth.user.roblox_id,now).all();
+      return json({ calls: rows.results || [] });
+    }
+
+    if (path === '/api/chat/call/invite' && method === 'POST') {
+      const body = await readJson(request);
+      const receiverId = cleanText(body.receiverId || '', 32);
+      if (!/^\d+$/.test(receiverId) || receiverId===String(auth.user.roblox_id)) return json({ error: 'اختر لاعباً صحيحاً للاتصال.' },400);
+      const receiver = await env.DB.prepare('SELECT roblox_id FROM users WHERE roblox_id=? AND is_blocked=0').bind(receiverId).first();
+      if (!receiver) return json({ error: 'اللاعب غير موجود أو غير متاح.' },404);
+      const now = Math.floor(Date.now()/1000);
+      await env.DB.prepare("UPDATE chat_calls SET status='expired' WHERE status IN ('ringing','active') AND expires_at<=?").bind(now).run();
+      const busy = await env.DB.prepare(
+        "SELECT call_id FROM chat_calls WHERE status IN ('ringing','active') AND expires_at>? AND (caller_id=? OR callee_id=? OR caller_id=? OR callee_id=?) LIMIT 1"
+      ).bind(now,auth.user.roblox_id,auth.user.roblox_id,receiverId,receiverId).first();
+      if (busy) return json({ error: 'أحد اللاعبين مشغول في مكالمة أخرى.' },409);
+      const callId = randomToken(18);
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO chat_calls (call_id,caller_id,callee_id,status,created_at,expires_at) VALUES (?,?,?,'ringing',?,?)")
+          .bind(callId,auth.user.roblox_id,receiverId,now,now+55),
+        env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
+          .bind(receiverId,'call','مكالمة صوتية واردة',`يتصل بك ${auth.user.display_name || auth.user.username}.`)
+      ]);
+      return json({ ok:true,callId,expiresAt:now+55 });
+    }
+
+    const callStateMatch = path.match(/^\/api\/chat\/call\/([^/]+)\/state$/);
+    if (callStateMatch && method === 'GET') {
+      const callId = cleanText(callStateMatch[1],64);
+      const call = await env.DB.prepare('SELECT * FROM chat_calls WHERE call_id=? AND (caller_id=? OR callee_id=?) LIMIT 1')
+        .bind(callId,auth.user.roblox_id,auth.user.roblox_id).first();
+      if (!call) return json({ error:'المكالمة غير موجودة.' },404);
+      const now = Math.floor(Date.now()/1000);
+      if (call.expires_at<=now && ['ringing','active'].includes(call.status)) {
+        await env.DB.prepare("UPDATE chat_calls SET status='expired' WHERE call_id=? AND status IN ('ringing','active')").bind(callId).run();
+        call.status='expired';
+      }
+      const after = Math.max(0,Number(url.searchParams.get('after')||0));
+      const signals = await env.DB.prepare(
+        'SELECT id,sender_id,signal_type,payload FROM chat_call_signals WHERE call_id=? AND receiver_id=? AND id>? ORDER BY id ASC LIMIT 80'
+      ).bind(callId,auth.user.roblox_id,after).all();
+      return json({ status:call.status,role:String(call.caller_id)===String(auth.user.roblox_id)?'caller':'callee',signals:signals.results||[] });
+    }
+
+    const callAcceptMatch = path.match(/^\/api\/chat\/call\/([^/]+)\/accept$/);
+    if (callAcceptMatch && method === 'POST') {
+      const callId=cleanText(callAcceptMatch[1],64),now=Math.floor(Date.now()/1000);
+      const result=await env.DB.prepare(
+        "UPDATE chat_calls SET status='active',expires_at=? WHERE call_id=? AND callee_id=? AND status='ringing' AND expires_at>?"
+      ).bind(now+90,callId,auth.user.roblox_id,now).run();
+      if(!result.meta.changes)return json({error:'انتهت المكالمة أو لم تعد متاحة.'},409);
+      return json({ok:true});
+    }
+
+    const callHeartbeatMatch = path.match(/^\/api\/chat\/call\/([^/]+)\/heartbeat$/);
+    if (callHeartbeatMatch && method === 'POST') {
+      const callId=cleanText(callHeartbeatMatch[1],64),now=Math.floor(Date.now()/1000);
+      const result=await env.DB.prepare(
+        "UPDATE chat_calls SET expires_at=? WHERE call_id=? AND status='active' AND (caller_id=? OR callee_id=?)"
+      ).bind(now+90,callId,auth.user.roblox_id,auth.user.roblox_id).run();
+      if(!result.meta.changes)return json({error:'انتهت المكالمة.'},409);
+      return json({ok:true});
+    }
+
+    const callSignalMatch = path.match(/^\/api\/chat\/call\/([^/]+)\/signal$/);
+    if (callSignalMatch && method === 'POST') {
+      const callId=cleanText(callSignalMatch[1],64),body=await readJson(request);
+      const type=cleanText(body.type||'',10),payload=typeof body.payload==='string'?body.payload:JSON.stringify(body.payload||{});
+      if(!['offer','answer','ice'].includes(type)||payload.length>16000)return json({error:'بيانات الاتصال غير صالحة.'},400);
+      const call=await env.DB.prepare(
+        "SELECT caller_id,callee_id,status FROM chat_calls WHERE call_id=? AND (caller_id=? OR callee_id=?) LIMIT 1"
+      ).bind(callId,auth.user.roblox_id,auth.user.roblox_id).first();
+      if(!call||!['ringing','active'].includes(call.status))return json({error:'المكالمة غير نشطة.'},409);
+      const receiverId=String(call.caller_id)===String(auth.user.roblox_id)?call.callee_id:call.caller_id;
+      await env.DB.prepare(
+        'INSERT INTO chat_call_signals (call_id,sender_id,receiver_id,signal_type,payload,created_at) VALUES (?,?,?,?,?,?)'
+      ).bind(callId,auth.user.roblox_id,receiverId,type,payload,Math.floor(Date.now()/1000)).run();
+      return json({ok:true});
+    }
+
+    const callEndMatch = path.match(/^\/api\/chat\/call\/([^/]+)\/(reject|end)$/);
+    if (callEndMatch && method === 'POST') {
+      const callId=cleanText(callEndMatch[1],64),action=callEndMatch[2];
+      const status=action==='reject'?'rejected':'ended';
+      const result=await env.DB.prepare(
+        `UPDATE chat_calls SET status=? WHERE call_id=? AND (caller_id=? OR callee_id=?) AND status IN ('ringing','active')`
+      ).bind(status,callId,auth.user.roblox_id,auth.user.roblox_id).run();
+      return json({ok:true,changed:!!result.meta.changes});
     }
 
     if (path === '/api/chat/send' && method === 'POST') {
