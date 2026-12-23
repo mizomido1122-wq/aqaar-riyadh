@@ -1,4 +1,4 @@
-name = "aqaar-riyadh"
+name = "aqaar-riyadh1"
 main = "src/worker.js"
 compatibility_date = "2026-12-23"
 
@@ -15,7 +15,7 @@ ADMIN_USER_IDS = "PUT_YOUR_ROBLOX_USER_ID_HERE"
 [[d1_databases]]
 binding = "DB"
 database_name = "aqaar-riyadh-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "84e85d9a-7868-4596-b779-6d1d0e828130"
 
 [[r2_buckets]]
 binding = "PHOTOS"
