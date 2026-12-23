@@ -9,8 +9,7 @@ run_worker_first = true
 
 [vars]
 STARTING_BALANCE = "200000"
-# ضع Roblox User ID الخاص بك هنا. أضف عدة أرقام بفواصل.
-ADMIN_USER_IDS = "PUT_YOUR_ROBLOX_USER_ID_HERE"
+# لا تضع معرّفات أو رموز الإدارة هنا. أضف ADMIN_USER_IDS و ADMIN_PANEL_KEY من Cloudflare Secrets.
 
 [[d1_databases]]
 binding = "DB"
