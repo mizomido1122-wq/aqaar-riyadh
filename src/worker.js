@@ -65,6 +65,33 @@ async function currentUser(request, env) {
   return row;
 }
 
+async function buildCallIceServers(env, userId) {
+  const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+  const turnUrl = String(env.TURN_SERVER_URL || '').trim();
+  const turnSecret = String(env.TURN_SHARED_SECRET || '');
+  if (!turnUrl || !turnSecret) return iceServers;
+
+  const expires = Math.floor(Date.now()/1000) + 3600;
+  const username = `${expires}:${userId}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(turnSecret),
+    { name: 'HMAC', hash: 'SHA-1' },
+    false,
+    ['sign']
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(username)));
+  let binary = '';
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  const credential = btoa(binary);
+  iceServers.push({
+    urls: turnUrl.split(',').map(x=>x.trim()).filter(Boolean),
+    username,
+    credential
+  });
+  return iceServers;
+}
+
 async function ensureChatSchema(env) {
   if (chatSchemaReady) return;
   await env.DB.prepare(`
@@ -683,6 +710,10 @@ async function handleApi(request, env) {
           .bind(receiverId,'chat','رسالة صوتية جديدة',`أرسل لك ${auth.user.display_name || auth.user.username} رسالة صوتية.`)
       ]);
       return json({ ok: true, audioId });
+    }
+
+    if (path === '/api/chat/call/ice-config' && method === 'GET') {
+      return json({ iceServers: await buildCallIceServers(env, auth.user.roblox_id) });
     }
 
     if (path === '/api/chat/call/incoming' && method === 'GET') {
