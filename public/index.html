@@ -263,6 +263,8 @@
   .voice-call-card h2{font-family:'Alexandria';font-size:22px;margin:8px 0}
   .voice-call-card p{font-size:11px;line-height:1.9}
   .voice-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
+  #enableCallAudio{margin:12px auto 4px}
+  #remoteCallAudio{display:none}
   .voice-call-note{font-size:9px!important;color:#8fa397}
   .call-danger{background:#a8443d!important;color:#fff!important}
   .call-success{background:#b7d6a9!important;color:#173126!important}
@@ -335,6 +337,7 @@
     <h2 id="voiceCallName">مكالمة</h2>
     <p id="voiceCallStatus" class="muted">جارٍ الاتصال...</p>
     <audio id="remoteCallAudio" autoplay playsinline></audio>
+    <button id="enableCallAudio" class="btn btn-gold hidden" type="button" data-enable-call-audio>تشغيل صوت الطرف الآخر</button>
     <div id="voiceCallActions" class="voice-call-actions"></div>
     <p class="voice-call-note">استخدم الميكروفون بعد منح المتصفح الإذن. لا تتم مشاركة الكاميرا.</p>
   </div>
@@ -345,7 +348,7 @@
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0};
+  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -487,26 +490,74 @@
     await loadChatContacts();
     $('#chatMessageInput').focus();
   }
+  function playCallRingtone(){
+    if(!siteSoundEnabled||state.callRingtoneTimer)return;
+    const ringOnce=()=>{
+      if(!state.call||!['incoming','ringing'].includes(state.call.phase))return;
+      try{
+        const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+        siteAudioContext=siteAudioContext||new C();
+        if(siteAudioContext.state==='suspended')siteAudioContext.resume().catch(()=>{});
+        const ctx=siteAudioContext,now=ctx.currentTime;
+        [0,.24].forEach((offset,index)=>{
+          const osc=ctx.createOscillator(),gain=ctx.createGain();
+          osc.type='sine';osc.frequency.setValueAtTime(index?690:540,now+offset);
+          gain.gain.setValueAtTime(.0001,now+offset);
+          gain.gain.linearRampToValueAtTime(.045,now+offset+.025);
+          gain.gain.setValueAtTime(.045,now+offset+.16);
+          gain.gain.linearRampToValueAtTime(.0001,now+offset+.22);
+          osc.connect(gain);gain.connect(ctx.destination);
+          osc.start(now+offset);osc.stop(now+offset+.23);
+        });
+      }catch(_){}
+    };
+    ringOnce();
+    state.callRingtoneTimer=window.setInterval(ringOnce,1900);
+  }
+  function stopCallRingtone(){
+    if(state.callRingtoneTimer){clearInterval(state.callRingtoneTimer);state.callRingtoneTimer=null;}
+  }
+  async function enableRemoteCallAudio(){
+    const remote=$('#remoteCallAudio');
+    if(!remote)return false;
+    remote.autoplay=true;remote.playsInline=true;remote.muted=false;remote.volume=1;
+    if(!remote.srcObject){$('#voiceCallStatus').textContent='بانتظار وصول صوت الطرف الآخر...';return false;}
+    try{
+      await remote.play();
+      $('#enableCallAudio').classList.add('hidden');
+      $('#voiceCallStatus').textContent='الصوت يعمل الآن.';
+      return true;
+    }catch(_){
+      $('#enableCallAudio').classList.remove('hidden');
+      $('#voiceCallStatus').textContent='اضغط «تشغيل صوت الطرف الآخر» للسماح بتشغيل الصوت.';
+      return false;
+    }
+  }
   function setCallOverlay(title,status,mode='ringing'){
     $('#voiceCallName').textContent=title||'مكالمة صوتية';
     $('#voiceCallStatus').textContent=status||'';
     $('#voiceCallStateLabel').textContent=mode==='incoming'?'مكالمة واردة':mode==='active'?'مكالمة صوتية':'جارٍ الاتصال';
     $('#voiceCallOverlay').classList.remove('hidden');
+    if(mode==='incoming'||mode==='ringing')playCallRingtone();else stopCallRingtone();
     const actions=$('#voiceCallActions');
     if(mode==='incoming'){
       actions.innerHTML='<button class="btn call-success" type="button" data-call-accept>قبول المكالمة</button><button class="btn call-danger" type="button" data-call-reject>رفض</button>';
     }else if(mode==='active'){
       actions.innerHTML=`<button class="btn btn-outline" type="button" data-call-mute>${state.callMuted?'تشغيل الميكروفون':'كتم الميكروفون'}</button><button class="btn call-danger" type="button" data-call-end>إنهاء المكالمة</button>`;
+      const remote=$('#remoteCallAudio');
+      if(remote&&remote.srcObject)enableRemoteCallAudio();
     }else{
       actions.innerHTML='<button class="btn call-danger" type="button" data-call-end>إلغاء الاتصال</button>';
     }
   }
   function clearCallLocal(){
+    stopCallRingtone();
     if(state.callPc){try{state.callPc.onicecandidate=null;state.callPc.ontrack=null;state.callPc.close();}catch(_){}}
     state.callPc=null;
     if(state.callLocalStream)state.callLocalStream.getTracks().forEach(t=>t.stop());
     state.callLocalStream=null;
-    const audio=$('#remoteCallAudio');if(audio){audio.pause();audio.srcObject=null;}
+    const audio=$('#remoteCallAudio');if(audio){audio.pause();audio.srcObject=null;audio.muted=false;audio.volume=1;}
+    $('#enableCallAudio').classList.add('hidden');
     state.call=null;state.callLastSignal=0;state.callMuted=false;state.callPolling=false;
     $('#voiceCallOverlay').classList.add('hidden');
     const callButton=$('#chatCallButton');if(callButton)callButton.disabled=!state.chatWith;
@@ -533,13 +584,27 @@
     };
     pc.ontrack=event=>{
       const remote=$('#remoteCallAudio');
-      if(remote){remote.srcObject=event.streams[0]||new MediaStream([event.track]);remote.play().catch(()=>toast('اضغط على الصفحة لتفعيل صوت الطرف الآخر.'));}
-      if(state.call)setCallOverlay(state.call.name,'المكالمة متصلة الآن.','active');
+      if(remote){
+        if(event.streams&&event.streams[0])remote.srcObject=event.streams[0];
+        else{
+          const stream=remote.srcObject||new MediaStream();
+          if(!stream.getTracks().some(track=>track.id===event.track.id))stream.addTrack(event.track);
+          remote.srcObject=stream;
+        }
+        remote.muted=false;remote.volume=1;remote.autoplay=true;remote.playsInline=true;
+        enableRemoteCallAudio();
+      }
+      if(state.call)setCallOverlay(state.call.name,'وصل صوت الطرف الآخر.','active');
     };
     pc.onconnectionstatechange=()=>{
       if(!state.call)return;
-      if(['failed','disconnected'].includes(pc.connectionState))$('#voiceCallStatus').textContent='الاتصال ضعيف أو انقطع. نحاول إعادة الاتصال...';
-      if(pc.connectionState==='connected')$('#voiceCallStatus').textContent='المكالمة متصلة الآن.';
+      if(['failed','disconnected'].includes(pc.connectionState))$('#voiceCallStatus').textContent='الاتصال ضعيف أو انقطع. قد تحتاجان إلى شبكة أخرى أو إعداد TURN.';
+      if(pc.connectionState==='connected')$('#voiceCallStatus').textContent='اتصل الجهازان. جارٍ تشغيل الصوت...';
+    };
+    pc.oniceconnectionstatechange=()=>{
+      if(!state.call)return;
+      if(pc.iceConnectionState==='failed')$('#voiceCallStatus').textContent='تعذر ربط الصوت بين الجهازين. يلزم إعداد TURN في Cloudflare.';
+      else if(pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed')$('#voiceCallStatus').textContent='تم ربط الصوت بين الجهازين.';
     };
   }
   async function startVoiceCall(){
@@ -566,13 +631,15 @@
     if(!state.call||state.call.role!=='callee'||state.call.phase!=='incoming')return;
     const call=state.call;
     try{
+      // Request microphone from the actual Accept click before changing call state.
+      state.callLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
       await api(`/api/chat/call/${encodeURIComponent(call.id)}/accept`,{method:'POST',body:'{}'});
       call.phase='active';
-      state.callLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
       await setupCallPeer();
-      setCallOverlay(call.name,'تم قبول المكالمة. جارٍ الاتصال...','active');
+      setCallOverlay(call.name,'تم قبول المكالمة. جارٍ توصيل الصوت...','active');
       await pollVoiceCall();
-    }catch(e){try{await api(`/api/chat/call/${encodeURIComponent(call.id)}/reject`,{method:'POST',body:'{}'});}catch(_){}clearCallLocal();toast(e.message||'تعذر تشغيل الميكروفون.');}
+      await enableRemoteCallAudio();
+    }catch(e){try{await api(`/api/chat/call/${encodeURIComponent(call.id)}/reject`,{method:'POST',body:'{}'});}catch(_){}clearCallLocal();toast(e.message||'تعذر تشغيل الميكروفون. تحقق من صلاحية الميكروفون.');}
   }
   async function rejectVoiceCall(){
     if(!state.call)return;
@@ -802,6 +869,7 @@
     if(e.target.closest('[data-call-reject]')){await rejectVoiceCall();return;}
     if(e.target.closest('[data-call-end]')){await endVoiceCall(true);return;}
     if(e.target.closest('[data-call-mute]')){await toggleCallMute();return;}
+    if(e.target.closest('[data-enable-call-audio]')){await enableRemoteCallAudio();return;}
     if(e.target.closest('#chatRecordVoice')){await toggleVoiceRecording();return;}
     const chatUser=e.target.closest('[data-chat-user]');if(chatUser){await openChatPlayer(chatUser);return;}
     const read=e.target.closest('[data-read]');if(read){try{await api(`/api/notifications/${read.dataset.read}/read`,{method:'POST',body:'{}'});await loadNotifications();}catch(err){toast(err.message);}return;}
