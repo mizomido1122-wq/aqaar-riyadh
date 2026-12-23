@@ -17,6 +17,3 @@ binding = "DB"
 database_name = "aqaar-riyadh-db"
 database_id = "84e85d9a-7868-4596-b779-6d1d0e828130"
 
-[[r2_buckets]]
-binding = "PHOTOS"
-bucket_name = "aqaar-riyadh-photos"
