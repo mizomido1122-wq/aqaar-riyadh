@@ -1102,7 +1102,8 @@ export default {
         const html = (await asset.text()).replaceAll('__AQAR_ORIGIN__', url.origin);
         const headers = new Headers(asset.headers);
         headers.set('Content-Type', 'text/html; charset=utf-8');
-        headers.set('Cache-Control', 'public, max-age=300, must-revalidate');
+        headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
+        headers.set('CDN-Cache-Control', 'no-store');
         headers.delete('Content-Length');
         return new Response(html, { status: asset.status, statusText: asset.statusText, headers });
       }
