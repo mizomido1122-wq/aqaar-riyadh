@@ -183,6 +183,62 @@ async function authCallback(request, env) {
   return redirect('/', { 'Set-Cookie': cookie(session) });
 }
 
+
+function normalizeUsername(value) {
+  return cleanText(value, 20).toLowerCase();
+}
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits({
+    name: 'PBKDF2',
+    salt: new TextEncoder().encode(salt),
+    iterations: 100000,
+    hash: 'SHA-256'
+  }, key, 256);
+  return b64url(new Uint8Array(bits));
+}
+function constantTimeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function startLocalSession(env, robloxId) {
+  const session = randomToken(32);
+  const sessionHash = await sha256(session);
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare('INSERT INTO sessions (token_hash, roblox_id, expires_at) VALUES (?, ?, ?)')
+    .bind(sessionHash, robloxId, now + SESSION_SECONDS).run();
+  return cookie(session);
+}
+async function lookupRobloxUsername(username) {
+  const response = await fetch('https://users.roblox.com/v1/usernames/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ usernames: [username], excludeBannedUsers: false })
+  });
+  if (!response.ok) throw new Error('تعذر التحقق من اسم Roblox الآن. حاول مرة أخرى.');
+  const result = await response.json();
+  const found = result.data?.[0];
+  if (!found?.id || !found?.name) throw new Error('لم نعثر على اسم المستخدم هذا في Roblox. تأكد من كتابته بشكل صحيح.');
+  let avatar = `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(found.id)}&width=150&height=150&format=png`;
+  try {
+    const thumbResponse = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${encodeURIComponent(found.id)}&size=150x150&format=Png&isCircular=false`);
+    if (thumbResponse.ok) {
+      const thumb = await thumbResponse.json();
+      if (thumb.data?.[0]?.imageUrl) avatar = thumb.data[0].imageUrl;
+    }
+  } catch (_) {}
+  return {
+    id: String(found.id),
+    username: cleanText(found.name, 20),
+    displayName: cleanText(found.displayName || found.name, 50),
+    avatar
+  };
+}
+
 async function handleApi(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -190,7 +246,7 @@ async function handleApi(request, env) {
   if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(request)) return json({ error: 'طلب غير مسموح.' }, 403);
 
   if (path === '/api/config' && method === 'GET') {
-    return json({ loginEnabled: Boolean(env.ROBLOX_CLIENT_ID), startingBalance: Number(env.STARTING_BALANCE || 200000) });
+    return json({ loginEnabled: true, loginMode: 'local', startingBalance: Number(env.STARTING_BALANCE || 200000) });
   }
 
   if (path === '/api/me' && method === 'GET') {
@@ -198,6 +254,73 @@ async function handleApi(request, env) {
     if (!user) return json({ user: null });
     const count = await env.DB.prepare('SELECT COUNT(*) AS unread FROM notifications WHERE roblox_id = ? AND is_read = 0').bind(user.roblox_id).first();
     return json({ user: { ...user, isAdmin: isAdmin(user, env) }, unread: count?.unread || 0 });
+  }
+
+  if (path === '/api/register' && method === 'POST') {
+    const body = await readJson(request);
+    const username = cleanText(body.username, 20);
+    const password = String(body.password || '');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+      return json({ error: 'اكتب اسم مستخدم Roblox صحيحاً من 3 إلى 20 حرفاً أو رقماً أو _.' }, 400);
+    }
+    if (password.length < 10 || password.length > 128) {
+      return json({ error: 'اختر كلمة مرور خاصة بالموقع من 10 أحرف على الأقل.' }, 400);
+    }
+    let profile;
+    try { profile = await lookupRobloxUsername(username); }
+    catch (error) { return json({ error: error.message || 'تعذر التحقق من اسم Roblox.' }, 400); }
+    const existing = await env.DB.prepare(
+      'SELECT roblox_id FROM local_accounts WHERE username_key = ? OR roblox_id = ? LIMIT 1'
+    ).bind(profile.username.toLowerCase(), profile.id).first();
+    if (existing) return json({ error: 'هذا الاسم مسجل مسبقاً في عقار الرياض. جرّب تسجيل الدخول.' }, 409);
+    const salt = randomToken(18);
+    const hash = await passwordHash(password, salt);
+    const starting = positiveInt(env.STARTING_BALANCE || 200000, 100000000) || 200000;
+    try {
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO users (roblox_id, username, display_name, avatar_url, balance)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(roblox_id) DO UPDATE SET username=excluded.username,
+             display_name=excluded.display_name, avatar_url=excluded.avatar_url,
+             updated_at=datetime('now')`
+        ).bind(profile.id, profile.username, profile.displayName, profile.avatar, starting),
+        env.DB.prepare(
+          'INSERT INTO local_accounts (roblox_id, username_key, password_salt, password_hash) VALUES (?, ?, ?, ?)'
+        ).bind(profile.id, profile.username.toLowerCase(), salt, hash)
+      ]);
+    } catch (error) {
+      if (String(error?.message || '').includes('UNIQUE')) {
+        return json({ error: 'هذا الاسم مسجل مسبقاً. جرّب تسجيل الدخول.' }, 409);
+      }
+      throw error;
+    }
+    const blocked = await env.DB.prepare('SELECT is_blocked FROM users WHERE roblox_id=?').bind(profile.id).first();
+    if (blocked?.is_blocked) return json({ error: 'هذا الحساب محظور من استخدام الموقع.' }, 403);
+    const sessionCookie = await startLocalSession(env, profile.id);
+    return json({ ok: true, message: 'تم إنشاء حسابك في عقار الرياض.' }, 201, { 'Set-Cookie': sessionCookie });
+  }
+
+  if (path === '/api/login' && method === 'POST') {
+    const body = await readJson(request);
+    const username = normalizeUsername(body.username);
+    const password = String(body.password || '');
+    if (!/^[a-z0-9_]{3,20}$/.test(username) || password.length < 1 || password.length > 128) {
+      return json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة.' }, 400);
+    }
+    const account = await env.DB.prepare(
+      `SELECT a.roblox_id, a.password_salt, a.password_hash, u.is_blocked
+       FROM local_accounts a JOIN users u ON u.roblox_id=a.roblox_id
+       WHERE a.username_key=? LIMIT 1`
+    ).bind(username).first();
+    if (!account) return json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة.' }, 401);
+    const candidate = await passwordHash(password, account.password_salt);
+    if (!constantTimeEqual(candidate, account.password_hash)) {
+      return json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة.' }, 401);
+    }
+    if (account.is_blocked) return json({ error: 'هذا الحساب محظور من استخدام الموقع.' }, 403);
+    const sessionCookie = await startLocalSession(env, account.roblox_id);
+    return json({ ok: true, message: 'تم تسجيل الدخول.' }, 200, { 'Set-Cookie': sessionCookie });
   }
 
   if (path === '/api/logout' && method === 'POST') {
