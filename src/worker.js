@@ -749,6 +749,27 @@ export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
+      if (url.pathname === '/robots.txt' && request.method === 'GET') {
+        const body = [
+          'User-agent: *',
+          'Allow: /',
+          'Disallow: /api/',
+          'Disallow: /auth/',
+          `Sitemap: ${url.origin}/sitemap.xml`,
+          ''
+        ].join('\\n');
+        return new Response(body, {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }
+        });
+      }
+      if (url.pathname === '/sitemap.xml' && request.method === 'GET') {
+        const pages = ['/', '/privacy.html', '/terms.html'];
+        const entries = pages.map(path => `<url><loc>${url.origin}${path}</loc></url>`).join('');
+        const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>`;
+        return new Response(xml, {
+          headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }
+        });
+      }
       if (url.pathname === '/health') return json({ ok: true, service: 'aqaar-riyadh' });
       if (url.pathname === '/auth/roblox' && request.method === 'GET') return await authStart(request, env);
       if (url.pathname === '/auth/callback' && request.method === 'GET') return await authCallback(request, env);
@@ -766,6 +787,16 @@ export default {
           'X-Content-Type-Options': 'nosniff'
         });
         return new Response(image.image_data, { headers });
+      }
+      if (env.ASSETS && (url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
+        const asset = await env.ASSETS.fetch(request);
+        if (!asset.ok) return asset;
+        const html = (await asset.text()).replaceAll('__AQAR_ORIGIN__', url.origin);
+        const headers = new Headers(asset.headers);
+        headers.set('Content-Type', 'text/html; charset=utf-8');
+        headers.set('Cache-Control', 'public, max-age=300, must-revalidate');
+        headers.delete('Content-Length');
+        return new Response(html, { status: asset.status, statusText: asset.statusText, headers });
       }
       if (env.ASSETS) return await env.ASSETS.fetch(request);
       return new Response('Assets binding is not configured.', { status: 500 });
