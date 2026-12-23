@@ -5,6 +5,7 @@ const MAX_IMAGE_BYTES = 900 * 1024;
 const ADMIN_PANEL_KEY_SHA256 = 'KjR1onoeSSJmX053EW5a-qONUSnzYV2r_sJL07ixXPQ';
 let chatSchemaReady = false;
 let purchaseSchemaReady = false;
+let recoverySchemaReady = false;
 
 function b64url(bytes) {
   let s = '';
@@ -359,6 +360,20 @@ async function lookupRobloxUsername(username) {
   };
 }
 
+async function ensureRecoverySchema(env) {
+  if (recoverySchemaReady) return;
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS account_recovery_challenges (
+      roblox_id TEXT PRIMARY KEY,
+      code_hash TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0
+    )
+  `).run();
+  recoverySchemaReady = true;
+}
+
 async function handleApi(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -374,6 +389,112 @@ async function handleApi(request, env) {
     if (!user) return json({ user: null });
     const count = await env.DB.prepare('SELECT COUNT(*) AS unread FROM notifications WHERE roblox_id = ? AND is_read = 0').bind(user.roblox_id).first();
     return json({ user: { ...user, isAdmin: isAdmin(user, env) }, unread: count?.unread || 0 });
+  }
+
+  if (path === '/api/recovery/start' && method === 'POST') {
+    await ensureRecoverySchema(env);
+    const body = await readJson(request);
+    const username = normalizeUsername(body.username);
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: 'اكتب اسم مستخدم Roblox صحيحاً.' }, 400);
+    let profile;
+    try { profile = await lookupRobloxUsername(username); }
+    catch (error) { return json({ error: error.message || 'تعذر العثور على الحساب.' }, 400); }
+    const account = await env.DB.prepare(
+      'SELECT a.roblox_id,u.is_blocked FROM local_accounts a JOIN users u ON u.roblox_id=a.roblox_id WHERE a.roblox_id=? LIMIT 1'
+    ).bind(profile.id).first();
+    if (!account) return json({ error: 'لم نعثر على حساب عقار الرياض مسجل بهذا الحساب.' }, 404);
+    if (account.is_blocked) return json({ error: 'هذا الحساب محظور من استخدام الموقع.' }, 403);
+    const now = Math.floor(Date.now() / 1000);
+    const recent = await env.DB.prepare(
+      'SELECT created_at FROM account_recovery_challenges WHERE roblox_id=? AND created_at>? LIMIT 1'
+    ).bind(profile.id, now - 60).first();
+    if (recent) return json({ error: 'تم إنشاء رمز لهذا الحساب قبل قليل. انتظر دقيقة ثم حاول مجدداً.' }, 429);
+    const code = 'AQAR-' + randomToken(12).toUpperCase();
+    const codeHash = await sha256(code);
+    await env.DB.prepare(
+      `INSERT INTO account_recovery_challenges (roblox_id,code_hash,created_at,expires_at,attempts)
+       VALUES (?,?,?,?,0)
+       ON CONFLICT(roblox_id) DO UPDATE SET code_hash=excluded.code_hash,
+         created_at=excluded.created_at,expires_at=excluded.expires_at,attempts=0`
+    ).bind(profile.id, codeHash, now, now + 900).run();
+    return json({
+      ok: true,
+      username: profile.username,
+      code,
+      profileUrl: `https://www.roblox.com/users/${encodeURIComponent(profile.id)}/profile`,
+      expiresIn: 900,
+      instructions: 'ضع الرمز مؤقتاً في وصف حساب Roblox (About)، ثم ارجع إلى هنا وأكمل التأكيد.'
+    });
+  }
+
+  if (path === '/api/recovery/verify' && method === 'POST') {
+    await ensureRecoverySchema(env);
+    const body = await readJson(request);
+    const username = normalizeUsername(body.username);
+    const code = String(body.code || '').trim().toUpperCase();
+    const password = String(body.password || '');
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: 'اسم المستخدم غير صحيح.' }, 400);
+    if (password.length < 10 || password.length > 128) return json({ error: 'اختر كلمة مرور جديدة من 10 أحرف على الأقل.' }, 400);
+    if (!/^AQAR-[A-Z0-9_-]{12,40}$/.test(code)) return json({ error: 'رمز التحقق غير صحيح.' }, 400);
+    let profile;
+    try { profile = await lookupRobloxUsername(username); }
+    catch (error) { return json({ error: error.message || 'تعذر العثور على الحساب.' }, 400); }
+    const account = await env.DB.prepare(
+      'SELECT a.roblox_id,u.is_blocked FROM local_accounts a JOIN users u ON u.roblox_id=a.roblox_id WHERE a.roblox_id=? LIMIT 1'
+    ).bind(profile.id).first();
+    if (!account) return json({ error: 'لم نعثر على حساب عقار الرياض مسجل بهذا الحساب.' }, 404);
+    if (account.is_blocked) return json({ error: 'هذا الحساب محظور من استخدام الموقع.' }, 403);
+    const now = Math.floor(Date.now() / 1000);
+    const challenge = await env.DB.prepare(
+      'SELECT code_hash,expires_at,attempts FROM account_recovery_challenges WHERE roblox_id=? LIMIT 1'
+    ).bind(profile.id).first();
+    if (!challenge || Number(challenge.expires_at) <= now || Number(challenge.attempts) >= 5) {
+      return json({ error: 'انتهت صلاحية رمز التحقق. اطلب رمزاً جديداً.' }, 400);
+    }
+    const suppliedHash = await sha256(code);
+    if (!constantTimeEqual(suppliedHash, challenge.code_hash)) {
+      await env.DB.prepare('UPDATE account_recovery_challenges SET attempts=attempts+1 WHERE roblox_id=?').bind(profile.id).run();
+      return json({ error: 'رمز التحقق غير صحيح.' }, 400);
+    }
+    const profileResponse = await fetch(`https://users.roblox.com/v1/users/${encodeURIComponent(profile.id)}`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!profileResponse.ok) return json({ error: 'تعذر قراءة وصف حساب Roblox الآن. حاول مرة أخرى.' }, 502);
+    const publicProfile = await profileResponse.json();
+    const description = String(publicProfile.description || '');
+    if (!description.toUpperCase().includes(code)) {
+      return json({ error: 'لم نعثر على الرمز داخل وصف حساب Roblox. أضفه في خانة About ثم حاول مجدداً.' }, 400);
+    }
+
+    const salt = randomToken(18);
+    const hash = await passwordHash(password, salt);
+    const session = randomToken(32);
+    const sessionHash = await sha256(session);
+    const batch = await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE local_accounts SET password_salt=?,password_hash=?
+         WHERE roblox_id=? AND EXISTS (
+           SELECT 1 FROM account_recovery_challenges
+           WHERE roblox_id=? AND code_hash=? AND expires_at>? AND attempts<5
+         )`
+      ).bind(salt,hash,profile.id,profile.id,challenge.code_hash,now),
+      env.DB.prepare(
+        `DELETE FROM sessions WHERE roblox_id=?
+         AND EXISTS (SELECT 1 FROM local_accounts WHERE roblox_id=? AND password_salt=? AND password_hash=?)`
+      ).bind(profile.id,profile.id,salt,hash),
+      env.DB.prepare(
+        `INSERT INTO sessions (token_hash,roblox_id,expires_at)
+         SELECT ?,?,?
+         WHERE EXISTS (SELECT 1 FROM local_accounts WHERE roblox_id=? AND password_salt=? AND password_hash=?)`
+      ).bind(sessionHash,profile.id,now+SESSION_SECONDS,profile.id,salt,hash),
+      env.DB.prepare('DELETE FROM account_recovery_challenges WHERE roblox_id=? AND code_hash=?').bind(profile.id,challenge.code_hash)
+    ]);
+    if (!Number(batch?.[0]?.meta?.changes || 0)) {
+      return json({ error: 'تعذر إكمال إعادة التعيين. اطلب رمزاً جديداً وحاول مرة أخرى.' }, 400);
+    }
+    return json({ ok: true, message: 'تم تغيير كلمة المرور بنجاح. سجل دخولك بكلمة المرور الجديدة.' }, 200, {
+      'Set-Cookie': cookie(session)
+    });
   }
 
   if (path === '/api/register' && method === 'POST') {
