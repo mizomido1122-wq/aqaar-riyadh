@@ -77,7 +77,7 @@
   }
   const go = page => {
     if(page==='admin' && !state.me?.isAdmin){toast('لوحة الإدارة للحسابات المعتمدة فقط.');return;}
-    if((page==='add'||page==='account'||page==='notifications')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add') setTimeout(()=>location.href='/auth/roblox',450);return;}
+    if((page==='add'||page==='account'||page==='notifications')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add') setTimeout(()=>showAuth('login'),250);return;}
     state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
