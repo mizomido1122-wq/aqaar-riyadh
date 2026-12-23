@@ -77,7 +77,6 @@ CREATE TABLE IF NOT EXISTS transactions (
   FOREIGN KEY(buyer_id) REFERENCES users(roblox_id),
   FOREIGN KEY(seller_id) REFERENCES users(roblox_id)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_purchase_token ON transactions(purchase_token);
 
 CREATE TABLE IF NOT EXISTS notifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
