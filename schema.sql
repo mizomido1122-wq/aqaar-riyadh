@@ -143,6 +143,8 @@ CREATE TABLE IF NOT EXISTS direct_messages (
   receiver_id TEXT NOT NULL,
   body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 500),
   is_read INTEGER NOT NULL DEFAULT 0,
+  message_type TEXT NOT NULL DEFAULT 'text',
+  audio_id INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
   FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
@@ -151,3 +153,43 @@ CREATE INDEX IF NOT EXISTS idx_direct_messages_pair
   ON direct_messages(sender_id, receiver_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_direct_messages_inbox
   ON direct_messages(receiver_id, is_read, id DESC);
+
+
+CREATE TABLE IF NOT EXISTS chat_audio (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sender_id TEXT NOT NULL,
+  receiver_id TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  audio_data BLOB NOT NULL,
+  duration_seconds INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+  FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_chat_audio_sender ON chat_audio(sender_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS chat_calls (
+  call_id TEXT PRIMARY KEY,
+  caller_id TEXT NOT NULL,
+  callee_id TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('ringing','active','rejected','ended','expired')),
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  FOREIGN KEY(caller_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+  FOREIGN KEY(callee_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_chat_calls_participants ON chat_calls(caller_id, callee_id, status, expires_at);
+
+CREATE TABLE IF NOT EXISTS chat_call_signals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  call_id TEXT NOT NULL,
+  sender_id TEXT NOT NULL,
+  receiver_id TEXT NOT NULL,
+  signal_type TEXT NOT NULL CHECK(signal_type IN ('offer','answer','ice')),
+  payload TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY(call_id) REFERENCES chat_calls(call_id) ON DELETE CASCADE,
+  FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+  FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_chat_call_signals_poll ON chat_call_signals(call_id, receiver_id, id);
