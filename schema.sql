@@ -20,6 +20,15 @@ CREATE TABLE IF NOT EXISTS property_images (
 );
 CREATE INDEX IF NOT EXISTS idx_property_images_owner ON property_images(owner_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS local_accounts (
+  roblox_id TEXT PRIMARY KEY,
+  username_key TEXT NOT NULL UNIQUE,
+  password_salt TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   roblox_id TEXT NOT NULL,
