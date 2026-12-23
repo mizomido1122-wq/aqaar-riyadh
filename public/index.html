@@ -265,6 +265,22 @@
   .voice-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
   #enableCallAudio{margin:12px auto 4px}
   #remoteCallAudio{display:none}
+  .call-duration{font:700 15px 'Alexandria',sans-serif;letter-spacing:1px;color:var(--gold2);margin:4px 0 12px}
+  .remote-call-video{display:block;width:min(100%,640px);max-height:48vh;object-fit:contain;background:#030806;border:1px solid var(--gold-line);border-radius:16px;margin:12px auto}
+  .remote-call-video.hidden{display:none!important}
+  .call-volume-row{display:flex;align-items:center;justify-content:center;gap:12px;font-size:10px;color:var(--muted);margin:12px auto}
+  .call-volume-row input{width:min(190px,46vw);accent-color:var(--gold)}
+  .chat-reply-bar{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid rgba(231,199,127,.26);border-radius:12px;background:rgba(231,199,127,.07);font-size:10px;color:var(--gold2)}
+  .chat-reply-bar.hidden{display:none!important}
+  .chat-reply-quote{padding:7px 9px;margin-bottom:8px;border-right:3px solid var(--gold);background:rgba(0,0,0,.16);border-radius:7px;display:grid;gap:3px;font-size:10px}
+  .chat-reply-quote small{color:var(--gold2)}
+  .chat-reply-quote span{color:#d9e0d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+  .chat-message-actions{display:flex;justify-content:flex-start;margin-top:5px}
+  .chat-reply-button{border:0;background:transparent;color:#e8ca83;font-size:10px;padding:3px 5px;cursor:pointer}
+  .chat-reply-button:hover{text-decoration:underline}
+  .chat-compose{flex-wrap:wrap}
+  .chat-compose textarea{flex-basis:100%}
+
   .voice-call-note{font-size:9px!important;color:#8fa397}
   .call-danger{background:#a8443d!important;color:#fff!important}
   .call-success{background:#b7d6a9!important;color:#173126!important}
@@ -313,6 +329,7 @@
         <div id="chatHeader" class="chat-header"><div class="chat-placeholder-avatar">♧</div><div class="chat-header-copy"><b>محادثات عقار الرياض</b><small>اختر لاعباً من القائمة لبدء الدردشة</small></div><div class="chat-header-actions"><button id="chatCallButton" class="btn btn-outline btn-small" disabled type="button" data-start-call>اتصال صوتي</button></div></div>
         <div id="chatMessages" class="chat-messages"><div class="chat-welcome"><span>✦</span><b>أهلاً بك في الشات</b><p>اختر لاعباً من القائمة أو ابحث عن لاعب لبدء محادثة خاصة.</p></div></div>
         <form id="chatSendForm" class="chat-compose">
+          <div id="chatReplyBar" class="chat-reply-bar hidden"><span id="chatReplyLabel">رد على رسالة</span><button id="chatReplyCancel" class="chat-reply-button" type="button">إلغاء الرد ✕</button></div>
           <textarea id="chatMessageInput" maxlength="500" rows="1" placeholder="اكتب رسالتك..." disabled></textarea>
           <button id="chatRecordVoice" class="btn btn-outline chat-record-btn" type="button" disabled>🎙 تسجيل صوتي</button>
           <button id="chatSendButton" class="btn btn-gold" type="submit" disabled>إرسال ↗</button>
@@ -336,8 +353,11 @@
     <span id="voiceCallStateLabel" class="section-kicker">مكالمة صوتية</span>
     <h2 id="voiceCallName">مكالمة</h2>
     <p id="voiceCallStatus" class="muted">جارٍ الاتصال...</p>
+    <div id="callDuration" class="call-duration">00:00</div>
+    <video id="remoteCallVideo" class="remote-call-video hidden" autoplay playsinline muted></video>
     <audio id="remoteCallAudio" autoplay playsinline></audio>
     <button id="enableCallAudio" class="btn btn-gold hidden" type="button" data-enable-call-audio>تشغيل صوت الطرف الآخر</button>
+    <label class="call-volume-row">صوت الطرف الآخر <input id="callVolume" type="range" min="0" max="100" value="100"></label>
     <div id="voiceCallActions" class="voice-call-actions"></div>
     <p class="voice-call-note">استخدم الميكروفون بعد منح المتصفح الإذن. لا تتم مشاركة الكاميرا.</p>
   </div>
@@ -348,7 +368,7 @@
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null};
+  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -460,8 +480,10 @@
       if(box.dataset.signature!==signature){
         box.innerHTML=d.messages.length?d.messages.map(m=>{
           const mine=String(m.sender_id)===String(state.me.roblox_id);
+          const reply=m.reply_to&&m.reply_body?`<div class="chat-reply-quote"><small>رد على</small><span>${m.reply_type==='audio'?'رسالة صوتية':esc(m.reply_body)}</span></div>`:'';
+          const replyButton=`<div class="chat-message-actions"><button class="chat-reply-button" type="button" data-reply-message="${Number(m.id)}" data-reply-body="${esc(m.message_type==='audio'?'رسالة صوتية':m.body)}">↩ رد</button></div>`;
           const audio=m.message_type==='audio'&&m.audio_id? `<audio class="chat-audio-message" controls preload="metadata" playsinline src="/api/chat/voice/${Number(m.audio_id)}"></audio><small class="muted">${Number(m.audio_duration||0)} ثانية</small><small class="chat-audio-error" role="status"></small>`:'';
-          return `<div class="chat-bubble ${mine?'mine':''}">${m.message_type==='audio'?'رسالة صوتية':esc(m.body)}${audio}<time>${esc(m.created_at||'')}</time></div>`;
+          return `<div class="chat-bubble ${mine?'mine':''}">${reply}${m.message_type==='audio'?'رسالة صوتية':esc(m.body)}${audio}${replyButton}<time>${esc(m.created_at||'')}</time></div>`;
         }).join(''):'<div class="chat-welcome"><span>✦</span><b>ابدأ الحديث</b><p>أرسل أول رسالة لهذا اللاعب.</p></div>';
         box.dataset.signature=signature;
         box.querySelectorAll('.chat-audio-message').forEach(player=>{
@@ -535,6 +557,7 @@
   }
   function setCallOverlay(title,status,mode='ringing'){
     $('#voiceCallName').textContent=title||'مكالمة صوتية';
+    if(state.call?.phase==='active'&&!state.call.startedAt)state.call.startedAt=Date.now();
     $('#voiceCallStatus').textContent=status||'';
     $('#voiceCallStateLabel').textContent=mode==='incoming'?'مكالمة واردة':mode==='active'?'مكالمة صوتية':'جارٍ الاتصال';
     $('#voiceCallOverlay').classList.remove('hidden');
@@ -543,7 +566,7 @@
     if(mode==='incoming'){
       actions.innerHTML='<button class="btn call-success" type="button" data-call-accept>قبول المكالمة</button><button class="btn call-danger" type="button" data-call-reject>رفض</button>';
     }else if(mode==='active'){
-      actions.innerHTML=`<button class="btn btn-outline" type="button" data-call-mute>${state.callMuted?'تشغيل الميكروفون':'كتم الميكروفون'}</button><button class="btn call-danger" type="button" data-call-end>إنهاء المكالمة</button>`;
+      actions.innerHTML=`<button class="btn btn-outline" type="button" data-call-mute>${state.callMuted?'تشغيل الميكروفون':'كتم الميكروفون'}</button><button class="btn btn-outline" type="button" data-call-share>${state.call?.screenStream?'إيقاف مشاركة الشاشة':'مشاركة الشاشة'}</button><button class="btn call-danger" type="button" data-call-end>إنهاء المكالمة</button>`;
       const remote=$('#remoteCallAudio');
       if(remote&&remote.srcObject)enableRemoteCallAudio();
     }else{
@@ -554,9 +577,13 @@
     stopCallRingtone();
     if(state.callPc){try{state.callPc.onicecandidate=null;state.callPc.ontrack=null;state.callPc.close();}catch(_){}}
     state.callPc=null;
+    if(state.callDurationTimer){clearInterval(state.callDurationTimer);state.callDurationTimer=null;}
+    if(state.call?.screenStream)state.call.screenStream.getTracks().forEach(t=>t.stop());
     if(state.callLocalStream)state.callLocalStream.getTracks().forEach(t=>t.stop());
     state.callLocalStream=null;
     const audio=$('#remoteCallAudio');if(audio){audio.pause();audio.srcObject=null;audio.muted=false;audio.volume=1;}
+    const video=$('#remoteCallVideo');if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
+    state.callRemoteStream=null;
     $('#enableCallAudio').classList.add('hidden');
     state.call=null;state.callLastSignal=0;state.callMuted=false;state.callPolling=false;
     $('#voiceCallOverlay').classList.add('hidden');
@@ -578,24 +605,40 @@
     const iceConfig=await api('/api/chat/call/ice-config');
     const pc=new RTCPeerConnection({iceServers:iceConfig.iceServers||[{urls:'stun:stun.l.google.com:19302'}]});
     state.callPc=pc;
-    state.callLocalStream.getTracks().forEach(track=>pc.addTrack(track,state.callLocalStream));
+    state.call.makingOffer=false;state.call.ignoreOffer=false;state.call.isSettingRemoteAnswerPending=false;
+    state.call.polite=String(state.me?.roblox_id||'')>String(state.call.remoteId||'');
+    state.callRemoteStream=new MediaStream();
     pc.onicecandidate=event=>{
       if(event.candidate&&state.call){sendCallSignal('ice',event.candidate.toJSON()).catch(()=>{});}
     };
-    pc.ontrack=event=>{
-      const remote=$('#remoteCallAudio');
-      if(remote){
-        if(event.streams&&event.streams[0])remote.srcObject=event.streams[0];
-        else{
-          const stream=remote.srcObject||new MediaStream();
-          if(!stream.getTracks().some(track=>track.id===event.track.id))stream.addTrack(event.track);
-          remote.srcObject=stream;
-        }
-        remote.muted=false;remote.volume=1;remote.autoplay=true;remote.playsInline=true;
-        enableRemoteCallAudio();
-      }
-      if(state.call)setCallOverlay(state.call.name,'وصل صوت الطرف الآخر.','active');
+    pc.onnegotiationneeded=async()=>{
+      const activeCall=state.call;if(!activeCall||pc.signalingState==='closed')return;
+      try{
+        activeCall.makingOffer=true;
+        if(pc.signalingState!=='stable')return;
+        await pc.setLocalDescription();
+        await sendCallSignal(pc.localDescription.type,pc.localDescription.toJSON());
+      }catch(e){if(state.call)toast('تعذر تحديث اتصال المكالمة: '+e.message);}
+      finally{if(state.call===activeCall)activeCall.makingOffer=false;}
     };
+    pc.ontrack=event=>{
+      const remote=$('#remoteCallAudio'),video=$('#remoteCallVideo');
+      const incomingTrack=event.track;
+      if(!state.callRemoteStream.getTracks().some(t=>t.id===incomingTrack.id))state.callRemoteStream.addTrack(incomingTrack);
+      if(remote){remote.srcObject=state.callRemoteStream;remote.muted=false;remote.volume=Number($('#callVolume')?.value||100)/100;remote.autoplay=true;remote.playsInline=true;enableRemoteCallAudio();}
+      if(incomingTrack.kind==='video'&&video){
+        video.srcObject=state.callRemoteStream;video.classList.remove('hidden');video.play().catch(()=>{});
+        $('#voiceCallStatus').textContent='الطرف الآخر يشارك شاشته الآن.';
+      }
+      incomingTrack.onended=()=>{
+        if(incomingTrack.kind==='video'&&video){
+          if(!state.callRemoteStream?.getVideoTracks().length){video.pause();video.srcObject=null;video.classList.add('hidden');}
+        }
+      };
+      if(incomingTrack.kind==='audio'&&state.call)setCallOverlay(state.call.name,'وصل صوت الطرف الآخر.','active');
+    };
+    // Perfect-negotiation roles avoid offer collisions when screen sharing is added mid-call.
+    state.callLocalStream.getTracks().forEach(track=>pc.addTrack(track,state.callLocalStream));
     pc.onconnectionstatechange=()=>{
       if(!state.call)return;
       if(['failed','disconnected'].includes(pc.connectionState))$('#voiceCallStatus').textContent='الاتصال ضعيف أو انقطع. قد تحتاجان إلى شبكة أخرى أو إعداد TURN.';
@@ -614,13 +657,10 @@
     try{
       state.callLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
       const invite=await api('/api/chat/call/invite',{method:'POST',body:JSON.stringify({receiverId:state.chatWith.id})});
-      state.call={id:invite.callId,role:'caller',phase:'ringing',name:state.chatWith.name,username:state.chatWith.username,avatar:state.chatWith.avatar||''};
+      state.call={id:invite.callId,role:'caller',phase:'ringing',remoteId:state.chatWith.id,name:state.chatWith.name,username:state.chatWith.username,avatar:state.chatWith.avatar||''};
       state.callLastSignal=0;
       setCallOverlay(state.call.name,'يرن هاتف اللاعب، ننتظر الرد...','ringing');
       await setupCallPeer();
-      const offer=await state.callPc.createOffer();
-      await state.callPc.setLocalDescription(offer);
-      await sendCallSignal('offer',state.callPc.localDescription.toJSON());
       if(state.call)state.call.startedAt=Date.now();
     }catch(e){
       if(state.call){await endVoiceCall(true);}else{if(state.callLocalStream)state.callLocalStream.getTracks().forEach(t=>t.stop());state.callLocalStream=null;}
@@ -649,26 +689,30 @@
   }
   async function handleCallSignal(signal){
     if(!state.call||!state.callPc)return;
+    const pc=state.callPc,call=state.call;
     const payload=JSON.parse(signal.payload||'{}');
-    if(signal.signal_type==='offer'){
-      if(state.call.role!=='callee')return;
-      await state.callPc.setRemoteDescription(payload);
-      for(const candidate of (state.call.pendingIce||[])){try{await state.callPc.addIceCandidate(candidate);}catch(_){}}
-      state.call.pendingIce=[];
-      const answer=await state.callPc.createAnswer();
-      await state.callPc.setLocalDescription(answer);
-      await sendCallSignal('answer',state.callPc.localDescription.toJSON());
-      state.call.phase='active';
-      setCallOverlay(state.call.name,'جارٍ توصيل الصوت...','active');
-    }else if(signal.signal_type==='answer'){
-      if(state.call.role!=='caller'||state.callPc.remoteDescription)return;
-      await state.callPc.setRemoteDescription(payload);
-      for(const candidate of (state.call.pendingIce||[])){try{await state.callPc.addIceCandidate(candidate);}catch(_){}}
-      state.call.pendingIce=[];
-      setCallOverlay(state.call.name,'تم الرد على مكالمتك...','active');
+    if(signal.signal_type==='offer'||signal.signal_type==='answer'){
+      const readyForOffer=!call.makingOffer&&(pc.signalingState==='stable'||call.isSettingRemoteAnswerPending);
+      const offerCollision=signal.signal_type==='offer'&&!readyForOffer;
+      call.ignoreOffer=!call.polite&&offerCollision;
+      if(call.ignoreOffer)return;
+      call.isSettingRemoteAnswerPending=signal.signal_type==='answer';
+      await pc.setRemoteDescription(payload);
+      call.isSettingRemoteAnswerPending=false;
+      for(const candidate of (call.pendingIce||[])){try{await pc.addIceCandidate(candidate);}catch(_){}}
+      call.pendingIce=[];
+      if(signal.signal_type==='offer'){
+        await pc.setLocalDescription();
+        await sendCallSignal(pc.localDescription.type,pc.localDescription.toJSON());
+        call.phase='active';
+        setCallOverlay(call.name,'جارٍ توصيل الصوت...','active');
+      }else{
+        setCallOverlay(call.name,'تم تحديث اتصال المكالمة.','active');
+      }
     }else if(signal.signal_type==='ice'){
-      if(state.callPc.remoteDescription){try{await state.callPc.addIceCandidate(payload);}catch(_){}}
-      else{state.call.pendingIce=state.call.pendingIce||[];state.call.pendingIce.push(payload);}
+      if(call.ignoreOffer)return;
+      if(pc.remoteDescription){try{await pc.addIceCandidate(payload);}catch(_){}}
+      else{call.pendingIce=call.pendingIce||[];call.pendingIce.push(payload);}
     }
   }
   async function pollVoiceCall(){
@@ -712,9 +756,31 @@
       const d=await api('/api/chat/call/incoming');
       if(state.call||!d.calls?.length)return;
       const c=d.calls[0];
-      state.call={id:c.call_id,role:'callee',phase:'incoming',name:c.display_name||c.username,username:c.username,avatar:c.avatar_url||''};
+      state.call={id:c.call_id,role:'callee',phase:'incoming',remoteId:c.caller_id,name:c.display_name||c.username,username:c.username,avatar:c.avatar_url||''};
       setCallOverlay(state.call.name,'يتصل بك الآن. يمكنك قبول المكالمة أو رفضها.','incoming');
     }catch(_){}
+  }
+  async function stopScreenShare(){
+    const call=state.call;if(!call?.screenStream)return;
+    const stream=call.screenStream,sender=call.screenSender;
+    call.screenStream=null;call.screenSender=null;
+    stream.getTracks().forEach(track=>{track.onended=null;track.stop();});
+    if(sender&&state.callPc){try{state.callPc.removeTrack(sender);}catch(_){}}
+    setCallOverlay(call.name,'تم إيقاف مشاركة الشاشة.','active');
+  }
+  async function toggleScreenShare(){
+    const call=state.call;if(!call||call.phase!=='active'||!state.callPc){toast('ابدأ مكالمة أولاً لمشاركة الشاشة.');return;}
+    if(call.screenStream){await stopScreenShare();return;}
+    if(!navigator.mediaDevices?.getDisplayMedia){toast('مشاركة الشاشة غير مدعومة في هذا المتصفح. استخدم Chrome أو Edge عبر HTTPS.');return;}
+    try{
+      const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:12,max:18}},audio:false});
+      const track=stream.getVideoTracks()[0];if(!track){stream.getTracks().forEach(t=>t.stop());toast('لم يتم اختيار شاشة للمشاركة.');return;}
+      call.screenStream=stream;
+      call.screenSender=state.callPc.addTrack(track,stream);
+      track.onended=()=>{if(state.call?.screenStream)stopScreenShare();};
+      setCallOverlay(call.name,'أنت تشارك شاشتك الآن. اضغط إيقاف المشاركة لإنهائها.','active');
+      toast('بدأت مشاركة الشاشة.');
+    }catch(e){if(e.name!=='NotAllowedError')toast('تعذر مشاركة الشاشة: '+(e.message||'تحقق من صلاحيات المتصفح.'));}
   }
   async function toggleCallMute(){
     if(!state.callLocalStream)return;
@@ -748,9 +814,10 @@
         try{
           const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
           const file=new File([blob],`voice.${ext}`,{type:blob.type});
-          const form=new FormData();form.append('audio',file,file.name);form.append('receiverId',state.chatWith.id);form.append('duration',String(duration));
+          const form=new FormData();form.append('audio',file,file.name);form.append('receiverId',state.chatWith.id);form.append('duration',String(duration));if(state.chatReply?.id)form.append('replyTo',String(state.chatReply.id));
           await api('/api/chat/voice',{method:'POST',body:form});
           toast('تم إرسال الرسالة الصوتية.');
+          state.chatReply=null;$('#chatReplyBar').classList.add('hidden');$('#chatReplyLabel').textContent='رد على رسالة';
           await loadChatMessages();await loadChatContacts();
         }catch(e){toast(e.message);}
       };
@@ -869,8 +936,20 @@
     if(e.target.closest('[data-call-reject]')){await rejectVoiceCall();return;}
     if(e.target.closest('[data-call-end]')){await endVoiceCall(true);return;}
     if(e.target.closest('[data-call-mute]')){await toggleCallMute();return;}
+    if(e.target.closest('[data-call-share]')){await toggleScreenShare();return;}
     if(e.target.closest('[data-enable-call-audio]')){await enableRemoteCallAudio();return;}
     if(e.target.closest('#chatRecordVoice')){await toggleVoiceRecording();return;}
+    const replyBtn=e.target.closest('[data-reply-message]');
+    if(replyBtn){
+      state.chatReply={id:Number(replyBtn.dataset.replyMessage),body:replyBtn.dataset.replyBody||''};
+      $('#chatReplyLabel').textContent='الرد على: '+state.chatReply.body.slice(0,90);
+      $('#chatReplyBar').classList.remove('hidden');
+      $('#chatMessageInput').focus();
+      return;
+    }
+    if(e.target.closest('#chatReplyCancel')){
+      state.chatReply=null;$('#chatReplyBar').classList.add('hidden');$('#chatReplyLabel').textContent='رد على رسالة';return;
+    }
     const chatUser=e.target.closest('[data-chat-user]');if(chatUser){await openChatPlayer(chatUser);return;}
     const read=e.target.closest('[data-read]');if(read){try{await api(`/api/notifications/${read.dataset.read}/read`,{method:'POST',body:'{}'});await loadNotifications();}catch(err){toast(err.message);}return;}
     const removeListing=e.target.closest('[data-remove-listing]');if(removeListing){if(!confirm('تأكيد حذف إعلان هذا العقار؟'))return;try{await api(`/api/listings/${removeListing.dataset.removeListing}/remove`,{method:'POST',body:'{}'});toast('تم حذف الإعلان.');await loadAccount();}catch(err){toast(err.message);}return;}
@@ -893,8 +972,8 @@
       if(!message)return;
       const send=$('#chatSendButton');send.disabled=true;
       try{
-        await api('/api/chat/send',{method:'POST',body:JSON.stringify({receiverId:state.chatWith.id,message})});
-        $('#chatMessageInput').value='';
+        await api('/api/chat/send',{method:'POST',body:JSON.stringify({receiverId:state.chatWith.id,message,replyTo:state.chatReply?.id||null})});
+        $('#chatMessageInput').value='';state.chatReply=null;$('#chatReplyBar').classList.add('hidden');$('#chatReplyLabel').textContent='رد على رسالة';
         await loadChatMessages();await loadChatContacts();
       }catch(err){toast(err.message);}
       finally{send.disabled=!state.chatWith;}
@@ -1019,6 +1098,8 @@
   setInterval(async()=>{if(state.call)await pollVoiceCall();},1200);
   setInterval(async()=>{if(!state.call&&state.me&&state.page==='chat')await pollIncomingCalls();},3500);
   setInterval(async()=>{if(state.call?.phase==='active'){try{await api(`/api/chat/call/${encodeURIComponent(state.call.id)}/heartbeat`,{method:'POST',body:'{}'});}catch(_){await endVoiceCall(false);}}},25000);
+  setInterval(()=>{if(state.call?.phase==='active'&&state.call.startedAt){const sec=Math.floor((Date.now()-state.call.startedAt)/1000);const el=$('#callDuration');if(el)el.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }},1000);
+  $('#callVolume')?.addEventListener('input',e=>{const audio=$('#remoteCallAudio');if(audio)audio.volume=Number(e.target.value)/100;});
 })();
 </script>
 </body>
