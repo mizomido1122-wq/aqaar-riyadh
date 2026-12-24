@@ -76,12 +76,26 @@ async function currentUser(request, env) {
 }
 
 async function buildCallIceServers(env, userId) {
-  const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-  const turnUrl = String(env.TURN_SERVER_URL || '').trim();
-  const turnSecret = String(env.TURN_SHARED_SECRET || '');
-  if (!turnUrl || !turnSecret) return iceServers;
+  // Multiple STUN endpoints improve candidate discovery. TURN is still required
+  // for restrictive NATs/firewalls where direct peer-to-peer paths are blocked.
+  const iceServers = [
+    { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
+    { urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }
+  ];
+  const turnUrls = String(env.TURN_SERVER_URL || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!turnUrls.length) return iceServers;
 
-  const expires = Math.floor(Date.now()/1000) + 3600;
+  // Support standard static TURN credentials as well as Coturn's REST/HMAC credentials.
+  const staticUsername = String(env.TURN_USERNAME || '').trim();
+  const staticCredential = String(env.TURN_CREDENTIAL || '').trim();
+  if (staticUsername && staticCredential) {
+    iceServers.push({ urls: turnUrls, username: staticUsername, credential: staticCredential });
+    return iceServers;
+  }
+
+  const turnSecret = String(env.TURN_SHARED_SECRET || '');
+  if (!turnSecret) return iceServers;
+  const expires = Math.floor(Date.now() / 1000) + 3600;
   const username = `${expires}:${userId}`;
   const key = await crypto.subtle.importKey(
     'raw',
@@ -93,12 +107,7 @@ async function buildCallIceServers(env, userId) {
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(username)));
   let binary = '';
   for (const byte of signature) binary += String.fromCharCode(byte);
-  const credential = btoa(binary);
-  iceServers.push({
-    urls: turnUrl.split(',').map(x=>x.trim()).filter(Boolean),
-    username,
-    credential
-  });
+  iceServers.push({ urls: turnUrls, username, credential: btoa(binary) });
   return iceServers;
 }
 
@@ -396,7 +405,18 @@ function mapError(error) {
     PRICE_CHANGED: 'تغير سعر العقار. حدّث الصفحة وحاول مجدداً.',
     BUYER_NOT_FOUND: 'حساب المشتري غير موجود.'
   };
-  return known[message] || message;
+  if (known[message]) return known[message];
+  if (/UNIQUE constraint failed: transactions\\.listing_id/i.test(message)) return 'تم شراء هذا العقار بالفعل.';
+  if (/SQLITE_BUSY|database is locked/i.test(message)) return 'نظام الشراء مشغول مؤقتاً. انتظر قليلاً ثم حاول مرة أخرى.';
+  if (/no such column: purchase_token/i.test(message)) return 'قاعدة بيانات الشراء تحتاج إلى تحديث. أعد نشر إعدادات قاعدة البيانات.';
+  if (/no such table: transactions/i.test(message)) return 'سجل المشتريات غير مهيأ في قاعدة البيانات.';
+  return 'تعذر إتمام الشراء بسبب خطأ في قاعدة البيانات. لم يتم تأكيد العملية؛ حدّث الصفحة وحاول مجدداً.';
+}
+function purchaseErrorStatus(error) {
+  const message = String(error?.message || error || '');
+  if (/UNIQUE constraint failed: transactions\\.listing_id|LISTING_UNAVAILABLE|CANNOT_BUY_OWN|INSUFFICIENT_BALANCE|PRICE_CHANGED/i.test(message)) return 409;
+  if (/SQLITE_BUSY|database is locked/i.test(message)) return 503;
+  return 500;
 }
 async function notifyAdmins(env, title, body) {
   const ids = String(env.ADMIN_USER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -1048,12 +1068,20 @@ async function handleApi(request, env) {
   if (buyMatch && method === 'POST') {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
     const listingId = Number(buyMatch[1]);
+    let purchaseToken = '';
     try {
       await ensurePurchaseSchema(env);
       const [listing, buyer] = await Promise.all([
         env.DB.prepare('SELECT id,owner_id,title,price,status FROM listings WHERE id=? LIMIT 1').bind(listingId).first(),
         env.DB.prepare('SELECT balance,is_blocked FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first()
       ]);
+      const previousSale = await env.DB.prepare('SELECT buyer_id FROM transactions WHERE listing_id=? LIMIT 1').bind(listingId).first();
+      if (previousSale) {
+        // Repair a stale listing status if a previous transaction was committed.
+        await env.DB.prepare("UPDATE listings SET status='sold',sold_to=?,sold_at=COALESCE(sold_at,datetime('now')) WHERE id=? AND status='available'")
+          .bind(previousSale.buyer_id, listingId).run();
+        return json({ error: String(previousSale.buyer_id) === String(auth.user.roblox_id) ? 'هذا العقار موجود بالفعل في سجل مشترياتك.' : 'تم شراء هذا العقار بالفعل.' }, 409);
+      }
       if (!listing || listing.status !== 'available') return json({ error: 'هذا العقار غير متاح أو تمت إزالته.' }, 409);
       if (String(listing.owner_id || '') === String(auth.user.roblox_id)) return json({ error: 'لا يمكنك شراء عقارك بنفسك.' }, 400);
       if (!buyer || buyer.is_blocked) return json({ error: 'حساب المشتري غير متاح.' }, 403);
@@ -1063,7 +1091,7 @@ async function handleApi(request, env) {
 
       // A unique token makes every retry independent. In databases without the
       // AFTER INSERT trigger, follow-up balance writes only run for this exact insert.
-      const purchaseToken = randomToken(24);
+      purchaseToken = randomToken(24);
       const trigger = await env.DB.prepare(
         "SELECT name FROM sqlite_master WHERE type='trigger' AND name='process_transaction_after_insert' LIMIT 1"
       ).first();
@@ -1150,7 +1178,21 @@ async function handleApi(request, env) {
         sellerBalance: seller?.balance ?? null
       });
     } catch (error) {
-      return json({ error: mapError(error) }, 400);
+      // A network/runtime error may happen after D1 committed the purchase.
+      // Check the unique token before telling the buyer that the operation failed.
+      if (purchaseToken) {
+        try {
+          const completed = await env.DB.prepare('SELECT buyer_id FROM transactions WHERE purchase_token=? LIMIT 1').bind(purchaseToken).first();
+          if (completed && String(completed.buyer_id) === String(auth.user.roblox_id)) {
+            const fresh = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first();
+            return json({ ok: true, balance: fresh?.balance ?? 0, message: 'تم الشراء وخصم المبلغ من رصيدك بنجاح.' });
+          }
+        } catch (recoveryError) {
+          console.error('[purchase recovery]', recoveryError);
+        }
+      }
+      console.error('[purchase]', error);
+      return json({ error: mapError(error) }, purchaseErrorStatus(error));
     }
   }
 
