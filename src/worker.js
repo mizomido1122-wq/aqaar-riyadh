@@ -427,6 +427,7 @@ function positiveInt(value, max = 100000000) {
 }
 function mapError(error) {
   const message = String(error?.message || error || 'UNKNOWN');
+  if (/TURN|ICE/i.test(message) && message.length < 300) return message;
   if (/SQLITE_BUSY|database is locked/i.test(message)) return 'الخادم مشغول مؤقتاً. انتظر قليلاً ثم حاول مرة أخرى.';
   return 'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى.';
 }
@@ -1395,7 +1396,12 @@ async function handleApi(request, env) {
     }
 
     if (path === '/api/chat/call/ice-config' && method === 'GET') {
-      return json({ iceServers: await buildCallIceServers(env, auth.user.roblox_id) });
+      const iceServers = await buildCallIceServers(env, auth.user.roblox_id);
+      const turnEnabled = iceServers.some(server => {
+        const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+        return urls.some(value => /^turns?:/i.test(String(value || '')));
+      });
+      return json({ iceServers, turnEnabled });
     }
 
     if (path === '/api/chat/call/incoming' && method === 'GET') {
