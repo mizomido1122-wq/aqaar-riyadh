@@ -1,15 +1,30 @@
 {
   "name": "عقار الرياض",
   "short_name": "عقار الرياض",
-  "description": "سوق العقارات داخل روبلوكس",
+  "description": "تجربة عقارية فاخرة وسريعة داخل روبلوكس، على الويب والتطبيق.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#09140f",
-  "theme_color": "#0d211b",
+  "background_color": "#08140f",
+  "theme_color": "#08140f",
   "icons": [
-    {"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "categories": [
+    "business",
+    "lifestyle",
+    "social"
   ]
 }
