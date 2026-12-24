@@ -1,4 +1,4 @@
-const APP_VERSION = '2026.12.24-community-ai-v1';
+const APP_VERSION = '2026.12.24-community-ui-fix-v2';
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
