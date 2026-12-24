@@ -1573,7 +1573,7 @@
     }
     if(e.target.id==='profileForm'){
       e.preventDefault();const button=e.target.querySelector('button[type="submit"]');button.disabled=true;
-      try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({slug:$('#profileSlug').value.trim(),bio:$('#profileBio').value,theme:$('#profileTheme').value,background:$('#profileBackground').value,musicTitle:$('#profileMusicTitle').value.trim(),musicUrl:$('#profileMusicUrl').value.trim()})});state.profile={...state.profile,...result.profile};const link=location.origin+'/?profile='+encodeURIComponent(result.profile.slug);e.target.querySelector('.help').textContent='رابطك: '+link;toast('تم حفظ تصميم صفحتك الشخصية.');}
+      try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({slug:$('#profileSlug').value.trim(),bio:$('#profileBio').value,theme:$('#profileTheme').value,background:$('#profileBackground').value,musicTitle:$('#profileMusicTitle').value.trim(),musicUrl:$('#profileMusicUrl').value.trim(),musicRights:$('#profileMusicRights').checked})});state.profile={...state.profile,...result.profile};const link=location.origin+'/?profile='+encodeURIComponent(result.profile.slug);e.target.querySelector('.help').textContent='رابطك: '+link;toast('تم حفظ تصميم صفحتك الشخصية.');}
       catch(err){toast(err.message);}finally{button.disabled=false;}return;
     }
     if(e.target.id==='listingForm'){e.preventDefault();await submitListing(e.target);}
