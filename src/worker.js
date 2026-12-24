@@ -1,3 +1,4 @@
+const APP_VERSION = '2026.12.24-roblox-riyadh-map';
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
@@ -636,6 +637,7 @@ async function handleApi(request, env) {
       const turnConfigured = !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) ||
         !!(env.TURN_SERVER_URL && ((env.TURN_USERNAME && env.TURN_CREDENTIAL) || env.TURN_SHARED_SECRET));
       const result = {
+        appVersion: APP_VERSION,
         ok: !!ping?.ok,
         database: !!ping?.ok,
         usersTable: tableNames.has('users'),
