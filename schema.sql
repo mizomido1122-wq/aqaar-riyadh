@@ -259,4 +259,4 @@ CREATE TABLE IF NOT EXISTS listing_reviews (
   FOREIGN KEY(listing_id) REFERENCES listings(id) ON DELETE CASCADE,
   FOREIGN KEY(buyer_id) REFERENCES users(roblox_id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_listing_reviews_listing ON listing_reviews(listing_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_listing_reviews_listing ON listing_reviews(listing_id,updated_at DESC);
