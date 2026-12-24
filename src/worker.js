@@ -2207,7 +2207,7 @@ export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
-      if (url.pathname === '/robots.txt' && request.method === 'GET') {
+      if (url.pathname === '/robots.txt' && (request.method === 'GET' || request.method === 'HEAD')) {
         const body = [
           'User-agent: *',
           'Allow: /',
@@ -2215,17 +2215,34 @@ export default {
           'Disallow: /auth/',
           `Sitemap: ${url.origin}/sitemap.xml`,
           ''
-        ].join('\n');
-        return new Response(body, {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }
+        ].join('\\n');
+        return new Response(request.method === 'HEAD' ? null : body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+            'X-Content-Type-Options': 'nosniff'
+          }
         });
       }
-      if (url.pathname === '/sitemap.xml' && request.method === 'GET') {
+      if (url.pathname === '/sitemap.xml' && (request.method === 'GET' || request.method === 'HEAD')) {
+        const origin = url.origin.replace(/\\/+$/, '');
         const pages = ['/', '/privacy.html', '/terms.html'];
-        const entries = pages.map(path => `<url><loc>${url.origin}${path}</loc></url>`).join('');
-        const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>`;
-        return new Response(xml, {
-          headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }
+        const entries = pages.map(path => `  <url><loc>${origin}${path}</loc></url>`).join('\\n');
+        const xml = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          entries,
+          '</urlset>',
+          ''
+        ].join('\\n');
+        return new Response(request.method === 'HEAD' ? null : xml, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/xml; charset=UTF-8',
+            'Cache-Control': 'public, max-age=300',
+            'X-Content-Type-Options': 'nosniff'
+          }
         });
       }
       if (url.pathname === '/health') return json({ ok: true, service: 'aqaar-riyadh' });
