@@ -731,17 +731,29 @@ async function handleApi(request, env) {
     const activity = await env.DB.prepare(`SELECT
       (SELECT COUNT(*) FROM transactions WHERE buyer_id=?) AS purchases,
       (SELECT COUNT(*) FROM transactions WHERE seller_id=?) AS sales,
-      (SELECT COUNT(*) FROM listings WHERE owner_id=? AND status IN ('available','sold')) AS listings`)
-      .bind(profile.roblox_id,profile.roblox_id,profile.roblox_id).first();
+      (SELECT COUNT(*) FROM listings WHERE owner_id=? AND status IN ('available','sold')) AS listings,
+      (SELECT COUNT(*) FROM listing_reviews r JOIN transactions t ON t.listing_id=r.listing_id WHERE t.seller_id=?) AS review_count,
+      (SELECT COALESCE(ROUND(AVG(r.rating),1),0) FROM listing_reviews r JOIN transactions t ON t.listing_id=r.listing_id WHERE t.seller_id=?) AS seller_rating`)
+      .bind(profile.roblox_id,profile.roblox_id,profile.roblox_id,profile.roblox_id,profile.roblox_id).first();
     profile.activity = {
       purchases:Number(activity?.purchases||0),
       sales:Number(activity?.sales||0),
-      listings:Number(activity?.listings||0)
+      listings:Number(activity?.listings||0),
+      review_count:Number(activity?.review_count||0),
+      seller_rating:Number(activity?.seller_rating||0)
     };
+    const sellerReviews = await env.DB.prepare(`SELECT r.rating,r.comment,r.updated_at,l.title,u.username,u.display_name
+      FROM listing_reviews r
+      JOIN transactions t ON t.listing_id=r.listing_id
+      JOIN listings l ON l.id=r.listing_id
+      JOIN users u ON u.roblox_id=r.buyer_id
+      WHERE t.seller_id=? ORDER BY r.updated_at DESC LIMIT 8`).bind(profile.roblox_id).all();
+    profile.seller_reviews = sellerReviews.results || [];
     profile.achievements = [];
     if (profile.activity.purchases > 0) profile.achievements.push({id:'first-home',title:'أول بيت',description:'اشترى أول عقار.'});
     if (profile.activity.sales > 0) profile.achievements.push({id:'first-sale',title:'أول صفقة',description:'أتم أول عملية بيع.'});
     if (profile.activity.sales >= 3) profile.achievements.push({id:'trusted-seller',title:'تاجر نشط',description:'أتم 3 عمليات بيع.'});
+    if (profile.activity.review_count >= 3 && profile.activity.seller_rating >= 4.5) profile.achievements.push({id:'top-rated',title:'تقييم ممتاز',description:'حصل على 3 تقييمات موثقة بمتوسط 4.5 أو أكثر.'});
     if (profile.activity.purchases >= 3) profile.achievements.push({id:'collector',title:'جامع البيوت',description:'اشترى 3 عقارات أو أكثر.'});
     if (profile.activity.listings >= 3) profile.achievements.push({id:'showroom',title:'صاحب معرض',description:'نشر 3 عقارات أو أكثر.'});
     if (profile.theme !== 'emerald' || profile.background !== 'aurora' || profile.music_url || profile.has_audio) profile.achievements.push({id:'designer',title:'مصمم مميز',description:'خصص صفحته الشخصية.'});
