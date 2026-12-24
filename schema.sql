@@ -221,3 +221,14 @@ CREATE TABLE IF NOT EXISTS chat_call_signals (
   FOREIGN KEY(receiver_id) REFERENCES users(roblox_id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_chat_call_signals_poll ON chat_call_signals(call_id, receiver_id, id);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  roblox_id TEXT NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(roblox_id);
