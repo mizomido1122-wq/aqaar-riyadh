@@ -14,6 +14,18 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   roblox_id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,
   bio TEXT NOT NULL DEFAULT '',
+  theme TEXT NOT NULL DEFAULT 'emerald',
+  background TEXT NOT NULL DEFAULT 'aurora',
+  music_title TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS profile_audio (
+  roblox_id TEXT PRIMARY KEY,
+  content_type TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  audio_data BLOB NOT NULL,
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
 );
