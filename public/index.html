@@ -411,7 +411,11 @@
 
   #ambientMusicToggle{position:fixed;right:18px;bottom:82px;z-index:60;border:1px solid #d9bd8070;border-radius:999px;background:#10251c;color:#f3dfad;padding:11px 15px;font:700 11px 'IBM Plex Sans Arabic',sans-serif;box-shadow:0 8px 24px #0005;cursor:pointer}#ambientMusicToggle[aria-pressed="true"]{background:#d9bd80;color:#14251c}
   @media(max-width:650px){#ambientMusicToggle{right:12px;bottom:84px}}
-  </style>
+  
+    .compare-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#172e24,#102019)}.compare-toolbar>div:last-child{display:flex;gap:8px;flex-wrap:wrap}.compare-toolbar b{display:block;font-size:13px}.compare-toolbar span{display:block;color:var(--muted);font-size:10px;margin-top:4px}.property-tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.property-tools .btn{flex:1;min-width:90px}.recent-section{margin-top:34px;padding-top:20px;border-top:1px solid var(--line)}.compare-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}.compare-table{min-width:520px;width:100%;border-collapse:collapse}.compare-table th,.compare-table td{padding:12px;text-align:right;border-bottom:1px solid var(--line);font-size:12px}.compare-table th{color:var(--gold);white-space:nowrap}.compare-table td:first-child{font-weight:800;color:var(--muted);white-space:nowrap}.compare-remove{border:0;background:transparent;color:var(--red);font:inherit;font-size:10px;cursor:pointer}
+    body.theme-light .compare-toolbar{background:#fff}
+    @media(max-width:650px){.compare-toolbar{align-items:flex-start;flex-direction:column}.compare-toolbar>div:last-child{width:100%}.compare-toolbar .btn{flex:1}.property-tools .btn{font-size:10px;padding:9px 8px}}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="wrap nav">
@@ -431,7 +435,7 @@
     <section class="section"><div class="section-head"><div><span class="section-kicker">مختارة من السوق</span><h2 class="section-title">أحدث العقارات</h2><p class="section-desc">العقارات المعتمدة والمتاحة للشراء.</p></div><button class="text-link" data-page="market">عرض جميع العقارات ←</button></div><div id="featuredCards" class="cards"><div class="empty"><b>جارٍ تحميل العقارات</b>لحظة واحدة...</div></div></section>
   </section>
 
-  <section id="view-market" class="view"><div class="page-heading"><span class="section-kicker">السوق العقاري</span><h1>اكتشف عقارك القادم</h1><p>ابحث عن بيتك داخل ماب عقار الرياض.</p></div><div class="searchbar"><div class="field"><label>بحث باسم العقار أو الحي</label><input id="searchInput" placeholder="مثال: فيلا النرجس"></div><div class="field"><label>نوع العقار</label><select id="typeFilter"><option value="">كل الأنواع</option><option>فيلا</option><option>شقة</option><option>أرض</option><option>استراحة</option></select></div><div class="field"><label>الحي</label><select id="districtFilter"><option value="">كل الأحياء</option><option>الياسمين</option><option>النرجس</option><option>الملقا</option><option>حطين</option><option>العليا</option><option>العارض</option><option>قرطبة</option><option>الورود</option></select></div><button id="searchBtn" class="btn btn-gold">بحث ⌕</button></div><div class="chips"><button class="chip active" data-chip="">الكل</button><button class="chip" data-chip="فيلا">فلل</button><button class="chip" data-chip="شقة">شقق</button><button class="chip" data-chip="أرض">أراضي</button><button class="chip" data-chip="استراحة">استراحات</button></div><div id="marketCards" class="cards"></div></section>
+  <section id="view-market" class="view"><div class="page-heading"><span class="section-kicker">السوق العقاري</span><h1>اكتشف عقارك القادم</h1><p>ابحث عن بيتك داخل ماب عقار الرياض.</p></div><div class="searchbar"><div class="field"><label>بحث باسم العقار أو الحي</label><input id="searchInput" placeholder="مثال: فيلا النرجس"></div><div class="field"><label>نوع العقار</label><select id="typeFilter"><option value="">كل الأنواع</option><option>فيلا</option><option>شقة</option><option>أرض</option><option>استراحة</option></select></div><div class="field"><label>الحي</label><select id="districtFilter"><option value="">كل الأحياء</option><option>الياسمين</option><option>النرجس</option><option>الملقا</option><option>حطين</option><option>العليا</option><option>العارض</option><option>قرطبة</option><option>الورود</option></select></div><button id="searchBtn" class="btn btn-gold">بحث ⌕</button></div><div class="chips"><button class="chip active" data-chip="">الكل</button><button class="chip" data-chip="فيلا">فلل</button><button class="chip" data-chip="شقة">شقق</button><button class="chip" data-chip="أرض">أراضي</button><button class="chip" data-chip="استراحة">استراحات</button></div><div id="compareToolbar" class="compare-toolbar hidden"><div><b>مقارنة العقارات</b><span id="compareCount">0 من 3 عقارات</span></div><div><button id="compareNow" type="button" class="btn btn-gold btn-small" disabled>قارن الآن</button><button id="clearCompare" type="button" class="btn btn-outline btn-small">مسح</button></div></div><div id="marketCards" class="cards"></div><section id="recentSection" class="recent-section hidden"><div class="section-head"><div><span class="section-kicker">آخر زياراتك</span><h2 class="section-title">عقارات شاهدتها مؤخرًا</h2><p class="section-desc">سجل محفوظ على هذا الجهاز.</p></div><button id="clearRecent" class="text-link" type="button">مسح السجل</button></div><div id="recentCards" class="cards"></div></section></section>
 
   <section id="view-insights" class="view">
     <div class="page-heading"><span class="section-kicker">مختبر عقار الرياض</span><h1>مؤشر السوق الذكي</h1><p>حلّل أسعار العقارات المعروضة، وقارن الأحياء، واحسب نطاقاً تقديرياً لعقارك من بيانات السوق المتاحة.</p></div>
@@ -558,7 +562,7 @@
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callVibrationTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
+  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callVibrationTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',compareIds:[],recentViews:[],ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -668,7 +672,7 @@
   }
   function card(item){
     const owner=item.owner_name||'لاعب عقار الرياض';
-    return `<article class="property"><div class="property-image"><img loading="lazy" src="${esc(imgUrl(item.photo_key))}" onerror="this.src='/assets/cover.png'" alt="${esc(item.title)}"><span class="property-type">${esc(item.property_type)}</span><span class="property-state">متاح للشراء</span><button type="button" class="favorite-chip" data-favorite="${Number(item.id)}" aria-label="${state.favorites.some(v=>Number(v.id)===Number(item.id))?'إزالة من المحفوظات':'حفظ العقار'}">${state.favorites.some(v=>Number(v.id)===Number(item.id))?'♥':'♡'}</button></div><div class="property-body"><h3 class="property-title">${esc(item.title)}</h3><div class="property-loc">⌖ ${esc(item.district)} · الرياض</div><div class="property-info"><span>▱ ${money(item.area)} م²</span><span>▦ ${money(item.rooms)} غرف</span><span>◈ ${esc(owner)}</span></div><div class="property-price-row"><div class="price">${money(item.price)} <small>ريال عقار</small></div><button class="btn btn-gold btn-small" data-detail="${Number(item.id)}">التفاصيل</button></div><div class="owner"><span>معروض بواسطة</span><b>${esc(item.owner_username||owner)}</b></div></div></article>`;
+    return `<article class="property"><div class="property-image"><img loading="lazy" src="${esc(imgUrl(item.photo_key))}" onerror="this.src='/assets/cover.png'" alt="${esc(item.title)}"><span class="property-type">${esc(item.property_type)}</span><span class="property-state">متاح للشراء</span><button type="button" class="favorite-chip" data-favorite="${Number(item.id)}" aria-label="${state.favorites.some(v=>Number(v.id)===Number(item.id))?'إزالة من المحفوظات':'حفظ العقار'}">${state.favorites.some(v=>Number(v.id)===Number(item.id))?'♥':'♡'}</button></div><div class="property-body"><h3 class="property-title">${esc(item.title)}</h3><div class="property-loc">⌖ ${esc(item.district)} · الرياض</div><div class="property-info"><span>▱ ${money(item.area)} م²</span><span>▦ ${money(item.rooms)} غرف</span><span>◈ ${esc(owner)}</span></div><div class="property-price-row"><div class="price">${money(item.price)} <small>ريال عقار</small></div><button class="btn btn-gold btn-small" data-detail="${Number(item.id)}">التفاصيل</button></div><div class="owner"><span>معروض بواسطة</span><b>${esc(item.owner_username||owner)}</b></div><div class="property-tools"><button type="button" class="btn btn-outline btn-small" data-compare="${Number(item.id)}">${state.compareIds.includes(Number(item.id))?"إزالة من المقارنة":"＋ قارن"}</button><button type="button" class="btn btn-outline btn-small" data-share="${Number(item.id)}">مشاركة ↗</button></div></div></article>`;
   }
   function drawCards(target,items,emptyTitle='لا توجد عقارات حالياً',emptyText='عندما يضيف اللاعبون عقارات معتمدة ستظهر هنا.'){
     const el=$(target);if(!items?.length){el.innerHTML=`<div class="empty"><b>${emptyTitle}</b>${emptyText}</div>`;return;}
@@ -694,11 +698,82 @@
     }catch(err){toast(err.message);}
     finally{if(button)button.disabled=false;}
   }
+
+  function loadMarketTools(){
+    try{
+      const compare=JSON.parse(localStorage.getItem('aqaar-compare')||'[]');
+      const recent=JSON.parse(localStorage.getItem('aqaar-recent')||'[]');
+      state.compareIds=Array.isArray(compare)?compare.map(Number).filter(Number.isFinite).slice(0,3):[];
+      state.recentViews=Array.isArray(recent)?recent.map(Number).filter(Number.isFinite).slice(0,8):[];
+    }catch(_){state.compareIds=[];state.recentViews=[];}
+    renderCompareToolbar();
+  }
+  function saveMarketTools(){
+    try{localStorage.setItem('aqaar-compare',JSON.stringify(state.compareIds));localStorage.setItem('aqaar-recent',JSON.stringify(state.recentViews));}catch(_){}
+  }
+  function renderCompareToolbar(){
+    const bar=$('#compareToolbar');if(!bar)return;
+    bar.classList.toggle('hidden',state.compareIds.length===0);
+    const count=$('#compareCount');if(count)count.textContent=state.compareIds.length+' من 3 عقارات';
+    const button=$('#compareNow');if(button)button.disabled=state.compareIds.length<2;
+  }
+  function refreshPropertyCards(){
+    drawCards('#featuredCards',state.listings.slice(0,3));
+    if(state.page==='market')drawMarket();
+    if(state.page==='favorites')drawCards('#favoriteCards',state.favorites,'قائمتك فارغة','اضغط رمز القلب على أي عقار لحفظه هنا.');
+  }
+  function toggleCompare(id){
+    id=Number(id);
+    if(state.compareIds.includes(id))state.compareIds=state.compareIds.filter(x=>x!==id);
+    else{
+      if(state.compareIds.length>=3){toast('يمكنك مقارنة 3 عقارات كحد أقصى.');return;}
+      state.compareIds.push(id);
+    }
+    saveMarketTools();renderCompareToolbar();refreshPropertyCards();
+    toast(state.compareIds.includes(id)?'أضيف العقار إلى المقارنة.':'تمت إزالة العقار من المقارنة.');
+  }
+  function compareProperties(){
+    const items=state.compareIds.map(id=>[...state.listings,...state.favorites].find(x=>Number(x.id)===id)).filter(Boolean);
+    if(items.length<2){toast('اختر عقارين على الأقل للمقارنة.');return;}
+    const rows=[
+      ['النوع',x=>x.property_type||'—'],
+      ['الحي',x=>x.district||'—'],
+      ['السعر',x=>money(x.price)+' ريال عقار'],
+      ['المساحة',x=>x.area?money(x.area)+' م²':'غير محددة'],
+      ['عدد الغرف',x=>x.rooms?money(x.rooms):'غير محدد'],
+      ['سعر المتر',x=>Number(x.area)>0?money(Math.round(Number(x.price)/Number(x.area)))+' ريال':'غير متاح'],
+      ['المالك',x=>x.owner_username||x.owner_name||'—']
+    ];
+    const head='<tr><th>التفصيل</th>'+items.map(x=>'<th>'+esc(x.title)+'<br><button class="compare-remove" type="button" data-compare-remove="'+Number(x.id)+'">إزالة</button></th>').join('')+'</tr>';
+    const body=rows.map(([label,get])=>'<tr><td>'+esc(label)+'</td>'+items.map(x=>'<td>'+esc(get(x))+'</td>').join('')+'</tr>').join('');
+    openModal('مقارنة العقارات', '<p class="help">مقارنة مباشرة بين العقارات التي اخترتها.</p><div class="compare-table-wrap"><table class="compare-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>');
+  }
+  async function shareProperty(id){
+    const item=[...state.listings,...state.favorites].find(x=>Number(x.id)===Number(id));
+    if(!item){toast('العقار غير متاح للمشاركة.');return;}
+    const url=new URL('/?property='+encodeURIComponent(id),location.origin).toString();
+    const shareData={title:item.title+' | عقار الرياض',text:'شاهد هذا العقار في عقار الرياض',url};
+    try{
+      if(navigator.share)await navigator.share(shareData);
+      else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);toast('تم نسخ رابط العقار.');}
+      else window.prompt('انسخ رابط العقار:',url);
+    }catch(error){if(error?.name!=='AbortError')toast('تعذر مشاركة الرابط.');}
+  }
+  function recordRecentView(id){
+    id=Number(id);state.recentViews=[id,...state.recentViews.filter(x=>x!==id)].slice(0,8);saveMarketTools();drawRecentViews();
+  }
+  function drawRecentViews(){
+    const section=$('#recentSection');if(!section)return;
+    const items=state.recentViews.map(id=>state.listings.find(x=>Number(x.id)===id)).filter(Boolean);
+    section.classList.toggle('hidden',items.length===0);
+    if(items.length)drawCards('#recentCards',items,'','');
+  }
   function drawMarket(){
     const q=($('#searchInput')?.value||'').trim().toLowerCase(),type=$('#typeFilter')?.value||state.filterType,district=$('#districtFilter')?.value||'';
     const list=state.listings.filter(x=>(!type||x.property_type===type)&&(!district||x.district===district)&&(!q||`${x.title} ${x.district} ${x.description||''}`.toLowerCase().includes(q)));
     drawCards('#marketCards',list,'ما لقينا عقارات مطابقة','جرّب تغيير نوع العقار أو الحي أو كلمة البحث.');
     $('.chip').forEach(x=>x.classList.toggle('active',x.dataset.chip===type));
+    renderCompareToolbar();drawRecentViews();
   }
   function drawInsights(){
     const rows=state.listings.filter(x=>x.status==='available'&&Number(x.area)>0&&Number(x.price)>0);
@@ -726,7 +801,7 @@
     });}
   }
   function openModal(title,html){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=html;$('#modalBackdrop').classList.add('show');}
-  function closeModal(){$('#modalBackdrop').classList.remove('show');}
+  function closeModal(){$('#modalBackdrop').classList.remove('show');try{const u=new URL(location.href);if(u.searchParams.has('property')){u.searchParams.delete('property');history.replaceState({},'',u);}}catch(_){}}
   function showAuth(mode='login'){
     const register = mode === 'register';
     openModal(register ? 'إنشاء حساب جديد' : 'تسجيل الدخول', `
@@ -770,7 +845,7 @@
         <p class="help">بعد نجاح العملية، احذف رمز التحقق من وصف Roblox. لا تستخدم كلمة مرور Roblox هنا.</p>
       </div>`);
   }
-  function detail(id){const x=state.listings.find(v=>Number(v.id)===Number(id));if(!x)return;const saved=state.favorites.some(v=>Number(v.id)===Number(x.id));openModal(x.title,`<img class="detail-photo" src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="${esc(x.title)}"><div class="property-loc">⌖ ${esc(x.district)} · الرياض</div><div class="property-info"><span>${esc(x.property_type)}</span><span>المساحة ${money(x.area)} م²</span><span>${money(x.rooms)} غرف</span></div><div class="price" style="margin:12px 0">${money(x.price)} <small>ريال عقار</small></div><p class="muted" style="font-size:12px;line-height:2">${esc(x.description||'لا يوجد وصف إضافي.')}</p><p class="help">المالك: ${esc(x.owner_name||'لاعب')} (@${esc(x.owner_username||'Roblox')})</p><button type="button" class="btn btn-outline" style="width:100%;margin-bottom:9px" data-favorite="${Number(x.id)}">${saved?'♥ إزالة من المحفوظات':'♡ حفظ في المحفوظات'}</button><button class="btn btn-gold" style="width:100%" data-buy="${Number(x.id)}">شراء العقار الآن</button><p class="help">سيتم خصم السعر من رصيدك الافتراضي بعد التأكد من توفره. سيصل إشعار إلى المالك عند نجاح الشراء.</p>`);}
+  function detail(id){const x=state.listings.find(v=>Number(v.id)===Number(id));if(!x)return;recordRecentView(id);try{const u=new URL(location.href);u.searchParams.set('property',String(id));history.replaceState({},'',u);}catch(_){}const saved=state.favorites.some(v=>Number(v.id)===Number(x.id));openModal(x.title,`<img class="detail-photo" src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="${esc(x.title)}"><div class="property-loc">⌖ ${esc(x.district)} · الرياض</div><div class="property-info"><span>${esc(x.property_type)}</span><span>المساحة ${money(x.area)} م²</span><span>${money(x.rooms)} غرف</span></div><div class="price" style="margin:12px 0">${money(x.price)} <small>ريال عقار</small></div><p class="muted" style="font-size:12px;line-height:2">${esc(x.description||'لا يوجد وصف إضافي.')}</p><p class="help">المالك: ${esc(x.owner_name||'لاعب')} (@${esc(x.owner_username||'Roblox')})</p><div class="property-tools"><button type="button" class="btn btn-outline btn-small" data-share="${Number(x.id)}">مشاركة العقار ↗</button><button type="button" class="btn btn-outline btn-small" data-compare="${Number(x.id)}">${state.compareIds.includes(Number(x.id))?"إزالة من المقارنة":"＋ قارن العقار"}</button></div><button type="button" class="btn btn-outline" style="width:100%;margin:10px 0 9px" data-favorite="${Number(x.id)}">${saved?'♥ إزالة من المحفوظات':'♡ حفظ في المحفوظات'}</button><button class="btn btn-gold" style="width:100%" data-buy="${Number(x.id)}">شراء العقار الآن</button><p class="help">سيتم خصم السعر من رصيدك الافتراضي بعد التأكد من توفره. سيصل إشعار إلى المالك عند نجاح الشراء.</p>`);}
   async function refresh(){
     try{const [cfg,me,ls]=await Promise.all([api('/api/config'),api('/api/me'),api('/api/listings')]);state.config=cfg;state.me=me.user;state.listings=ls.listings||[];state.favorites=state.me?((await api('/api/favorites').catch(()=>({favorites:[]}))).favorites||[]):[];state.demo=false;syncHeader();drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();drawInsights();$('#statListings').textContent=money(state.listings.length);$('#statUsers').textContent='—';
       if(state.me){const n=await api('/api/notifications').catch(()=>({notifications:[]}));$('#bellBtn').textContent=`♧ ${n.notifications.filter(v=>!v.is_read).length||''}`;}
@@ -1328,6 +1403,12 @@
     const authModeBtn=e.target.closest('[data-auth-mode]');if(authModeBtn){showAuth(authModeBtn.dataset.authMode);return;}
     if(e.target.closest('[data-logout]')){if(!confirm('تسجيل الخروج من حسابك؟'))return;try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration('/');const sub=await reg?.pushManager.getSubscription();if(sub){await api('/api/push/unsubscribe',{method:'POST',body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe().catch(()=>{});}}await api('/api/logout',{method:'POST',body:'{}'});state.me=null;syncHeader();toast('تم تسجيل الخروج.');go('home');}catch(err){toast(err.message);}return;}
     if(e.target.closest('[data-close]')){closeModal();return;}
+    const compare=e.target.closest('[data-compare]');if(compare){e.preventDefault();e.stopPropagation();toggleCompare(compare.dataset.compare);return;}
+    const share=e.target.closest('[data-share]');if(share){e.preventDefault();e.stopPropagation();await shareProperty(share.dataset.share);return;}
+    const removeCompare=e.target.closest('[data-compare-remove]');if(removeCompare){toggleCompare(removeCompare.dataset.compareRemove);compareProperties();return;}
+    if(e.target.id==='compareNow'){compareProperties();return;}
+    if(e.target.id==='clearCompare'){state.compareIds=[];saveMarketTools();renderCompareToolbar();refreshPropertyCards();toast('تم مسح قائمة المقارنة.');return;}
+    if(e.target.id==='clearRecent'){state.recentViews=[];saveMarketTools();drawRecentViews();toast('تم مسح سجل المشاهدة.');return;}
     const favorite=e.target.closest('[data-favorite]');if(favorite){e.preventDefault();e.stopPropagation();await toggleFavorite(favorite.dataset.favorite,favorite);return;}
     const dt=e.target.closest('[data-detail]');if(dt){detail(dt.dataset.detail);return;}
     const buy=e.target.closest('[data-buy]');if(buy){if(!state.me){toast('سجل الدخول أولاً.');return;}if(!confirm('تأكيد شراء هذا العقار؟ سيتم خصم المبلغ من رصيدك الافتراضي.'))return;buy.disabled=true;try{const d=await api(`/api/listings/${buy.dataset.buy}/buy`,{method:'POST',body:'{}'});if(state.me&&Number.isFinite(Number(d.balance))){state.me.balance=Number(d.balance);syncHeader();}toast(d.message||'تم الشراء بنجاح.');closeModal();await refresh();await loadAccount();}catch(err){toast(err.message);}finally{buy.disabled=false;}return;}
@@ -1551,11 +1632,11 @@
   }
 
   try{if(localStorage.getItem('aqaar-theme')==='light')document.body.classList.add('theme-light');}catch(_){}
-    $('#yearNow').textContent=new Date().getFullYear();bindPremiumEffects();setSlide(0);refresh().then(()=>{const params=new URLSearchParams(location.search),publicSlug=params.get('profile');if(publicSlug){state.profileSlug=publicSlug;go('public-profile');}else if(params.get('panel')==='staff')go('admin');});
+    $('#yearNow').textContent=new Date().getFullYear();loadMarketTools();bindPremiumEffects();setSlide(0);refresh().then(()=>{const params=new URLSearchParams(location.search),publicSlug=params.get('profile'),propertyId=params.get('property');if(publicSlug){state.profileSlug=publicSlug;go('public-profile');}else if(params.get('panel')==='staff')go('admin');else if(propertyId){go('market');detail(propertyId);}});
   // Keep the visible balance and inbox in sync while the player is signed in.
   setInterval(async()=>{if(!state.me)return;try{const me=await api('/api/me');if(me.user){state.me=me.user;syncHeader();}}catch(_){}},30000);
   // Refresh published listings so new offers appear without a manual page reload.
-  setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();if(state.page==='insights')drawInsights();}catch(_){}},15000);
+  setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();drawRecentViews();if(state.page==='insights')drawInsights();}catch(_){}},15000);
   setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
   setInterval(async()=>{if(state.call)await pollVoiceCall();},1200);
   setInterval(async()=>{if(!state.call&&state.me)await pollIncomingCalls();},3500);
