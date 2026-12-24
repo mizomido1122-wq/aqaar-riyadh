@@ -760,7 +760,7 @@
   const go = page => {
     if(page==='admin'&&!state.me){state.adminPendingLogin=true;toast('سجل الدخول أولاً، وسنفتح لوحة الإدارة بعد الدخول.');showAuth('login');return;}if(page!=='admin')state.adminPendingLogin=false;
     if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='community'||page==='favorites')&&!state.me){toast('سجل الدخول أولاً لإكمال هذه العملية.');if(page==='add'||page==='chat'||page==='community'||page==='favorites')setTimeout(()=>showAuth('login'),180);return;}
-    state.page=page; if(['market','map','community'].includes(page))trackDailyQuest(page); $('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
+    state.page=page; if(['market','map','community'].includes(page))trackDailyQuest(page); $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
     if(page==='settings') loadSettings(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='map') renderRobloxRiyadhMap(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='community') loadCommunity(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
