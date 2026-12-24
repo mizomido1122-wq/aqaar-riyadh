@@ -779,6 +779,8 @@ async function executeAssistantAction(request, env, user, action, args = {}) {
       return { message:'تم انضمامك إلى '+label+' «'+item.name+'».',refreshCommunity:true };
     }
     if (String(item.owner_id) === userId) return { message:'أنت مالك '+label+'، ولا يمكنك مغادرته بهذه الطريقة.' };
+    const membership = await env.DB.prepare('SELECT 1 AS ok FROM '+memberTable+' WHERE '+idColumn+'=? AND roblox_id=?').bind(id,userId).first();
+    if (!membership) return { message:'أنت لست عضواً في '+label+' «'+item.name+'».' };
     await env.DB.prepare('DELETE FROM '+memberTable+' WHERE '+idColumn+'=? AND roblox_id=?').bind(id,userId).run();
     return { message:'تمت مغادرة '+label+' «'+item.name+'».',refreshCommunity:true };
   }
