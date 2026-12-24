@@ -619,6 +619,40 @@ async function handleApi(request, env) {
   const method = request.method.toUpperCase();
   if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(request)) return json({ error: 'طلب غير مسموح.' }, 403);
 
+  // Safe runtime diagnostics: return schema/availability flags only, never user data or secrets.
+  if (path === '/api/health' && method === 'GET') {
+    try {
+      const ping = await env.DB.prepare('SELECT 1 AS ok').first();
+      const tables = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','listings','transactions','chat_calls','chat_call_signals')"
+      ).all();
+      const triggers = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN ('protect_transaction_before_insert','process_transaction_after_insert')"
+      ).all();
+      const columns = await env.DB.prepare('PRAGMA table_info(transactions)').all();
+      const tableNames = new Set((tables.results || []).map(row => row.name));
+      const triggerNames = new Set((triggers.results || []).map(row => row.name));
+      const columnNames = new Set((columns.results || []).map(row => row.name));
+      const turnConfigured = !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) ||
+        !!(env.TURN_SERVER_URL && ((env.TURN_USERNAME && env.TURN_CREDENTIAL) || env.TURN_SHARED_SECRET));
+      const result = {
+        ok: !!ping?.ok,
+        database: !!ping?.ok,
+        usersTable: tableNames.has('users'),
+        listingsTable: tableNames.has('listings'),
+        transactionsTable: tableNames.has('transactions'),
+        purchaseTokenColumn: columnNames.has('purchase_token'),
+        purchaseTriggers: triggerNames.has('protect_transaction_before_insert') && triggerNames.has('process_transaction_after_insert'),
+        callTables: tableNames.has('chat_calls') && tableNames.has('chat_call_signals'),
+        turnConfigured
+      };
+      return json(result, result.database ? 200 : 503);
+    } catch (error) {
+      console.error('[health]', error);
+      return json({ ok: false, database: false }, 503);
+    }
+  }
+
   if (path === '/api/push/config' && method === 'GET') {
     return json({ enabled: !!env.VAPID_PRIVATE_KEY, publicKey: env.VAPID_PRIVATE_KEY ? VAPID_PUBLIC_KEY : '' });
   }
