@@ -9,6 +9,7 @@ self.addEventListener('push', event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch (_) {}
+    if (data.expiresAt && Date.now() > Number(data.expiresAt) * 1000) return;
     await self.registration.showNotification(data.title || 'مكالمة واردة | عقار الرياض', {
       body: data.body || 'هناك مكالمة واردة إليك.',
       icon: '/favicon.svg',
