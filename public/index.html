@@ -535,7 +535,7 @@
   }
   @media(prefers-reduced-motion:reduce){.panel,.feature,.property,.btn{transition:none!important}}
 
-  </style>
+\n    .quest-score{display:grid;gap:3px;text-align:center;padding:9px 15px;border:1px solid var(--line);border-radius:14px;background:#14271f;min-width:112px}.quest-score span,.quest-note{font-size:10px;color:var(--muted)}.quest-score b{font:800 22px Alexandria;color:var(--gold2)}.adventure-grid{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:13px}.adventure-card{border:1px solid var(--line);border-radius:19px;padding:18px;background:radial-gradient(circle at 100% 0,#d9bd8012,transparent 55%),linear-gradient(145deg,#173127,#102119);min-width:0}.adventure-card h3{font-size:14px;margin:12px 0 6px}.adventure-card p{font-size:11px;color:var(--muted);line-height:1.9;min-height:39px;margin:0 0 12px}.adventure-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.adventure-icon{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;background:#e7ca8522;font-size:19px}.adventure-streak,.adventure-tag,.quest-progress-label{font-size:10px;color:var(--gold2);background:#d9bd8018;border:1px solid #d9bd8033;padding:6px 9px;border-radius:20px}.quest-task-list{display:grid;gap:8px;margin:12px 0}.quest-task{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:11px;background:#0b1b14;border:1px solid #e6d39b18;font-size:11px}.quest-task.done{border-color:#a9d3a755;color:#bce2b0}.quest-task small{color:var(--muted);font-size:9px;white-space:nowrap}.quest-progress{height:6px;border-radius:20px;background:#30463a;overflow:hidden;margin:11px 0}.quest-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a9d3a7,#e7c77e);transition:width .35s}.quest-note{display:block;line-height:1.7;margin-top:9px}.adventure-card .btn{margin-top:4px}@media(max-width:850px){.adventure-grid{grid-template-columns:1fr 1fr}.adventure-discover{grid-column:1/-1}}@media(max-width:560px){.adventure-grid{grid-template-columns:1fr}.adventure-discover{grid-column:auto}.quest-score{min-width:90px;padding:7px 10px}}\n  </style>
 </head>
 <body>
 <header class="topbar"><div class="wrap nav">
@@ -552,6 +552,7 @@
   <section id="view-home" class="view active">
     <div class="hero"><div class="hero-card"><div class="hero-bg"></div><div class="hero-content"><span class="eyebrow"><i></i> عالم العقار يبدأ من هنا</span><h1>امتلك بيتك في<br><span>عقار الرياض</span></h1><p>سوق عقاري خاص بماب روبلوكس. تصفح البيوت، اعرض عقارك، اشترِ من اللاعبين، وتابع رصيدك وطلباتك في مكان واحد.</p><div class="hero-buttons"><button class="btn btn-gold" data-page="market">تصفح العقارات <span>←</span></button><button class="btn btn-outline" data-page="add">اعرض عقارك +</button><button class="btn btn-outline" data-page="map">استكشف خريطة الرياض 3D</button></div><div class="hero-note">تسجيل الموقع مستقل ولا يثبت ملكية حساب Roblox. استخدم كلمة مرور خاصة بالموقع فقط. · العملة افتراضية.</div></div><div class="hero-stats"><div class="stat-glass"><b id="statListings">—</b><span>عقار متاح</span></div><div class="stat-glass"><b id="statUsers">—</b><span>لاعب مسجل</span></div><div class="stat-glass"><b>24/7</b><span>سوق مفتوح</span></div></div></div></div>
     <section class="section"><div class="section-head"><div><span class="section-kicker">تجربة أوضح وأسهل</span><h2 class="section-title">كل شيء تحتاجه في مكان واحد</h2><p class="section-desc">حساب موحد، محفظة، وإدارة للعقارات والطلبات.</p></div></div><div class="quick-features"><div class="feature"><div class="feature-icon">⌂</div><b>بيوت وعقارات</b><p>تصفح الفلل والشقق والأراضي والاستراحات مع صورها وتفاصيلها.</p></div><div class="feature"><div class="feature-icon">◈</div><b>محفظتك الخاصة</b><p>اعرف رصيدك الحالي، وتابع كل عملية شراء أو بيع.</p></div><div class="feature"><div class="feature-icon">♧</div><b>إشعارات فورية</b><p>يصلك إشعار عند شراء عقارك أو مراجعة إعلانك أو تغيير رصيدك.</p></div><div class="feature"><div class="feature-icon">✦</div><b>لوحة إدارة</b><p>مراجعة العقارات، إدارة اللاعبين، وإضافة أو خصم الرصيد.</p></div></div></section>
+    <section class="section" id="dailyAdventure"><div class="section-head"><div><span class="section-kicker">تحديات تتجدد يومياً</span><h2 class="section-title">رحلة المستكشف</h2><p class="section-desc">أنجز مهام بسيطة واكسب نقاطاً وشارات محلية على جهازك.</p></div><div class="quest-score"><span>نقاط المستكشف</span><b id="questPoints">0</b></div></div><div class="adventure-grid"><div class="adventure-card"><div class="adventure-top"><span class="adventure-icon">🧭</span><span class="adventure-streak" id="questStreak">0 يوم متواصل</span></div><h3>مكافأة الدخول اليومية</h3><p>سجّل حضورك اليوم لتحافظ على سلسلة نشاطك.</p><button class="btn btn-gold btn-small" id="claimDailyReward" type="button">استلام مكافأة اليوم +20</button><small id="dailyRewardStatus" class="quest-note">تتجدد المكافأة كل يوم.</small></div><div class="adventure-card adventure-tasks"><div class="adventure-top"><span class="adventure-icon">🎯</span><span class="quest-progress-label" id="questProgressLabel">0 / 3 مهام</span></div><h3>مهام اليوم</h3><div id="dailyQuestTasks" class="quest-task-list"></div><div class="quest-progress"><i id="questProgressBar"></i></div><small class="quest-note">النقاط للترفيه داخل الموقع فقط، ولا تُضاف إلى رصيد ريال عقار.</small></div><div class="adventure-card adventure-discover"><div class="adventure-top"><span class="adventure-icon">✨</span><span class="adventure-tag">اختيار اليوم</span></div><h3>اكتشف عقاراً جديداً</h3><p id="dailyPickText">كل يوم فرصة لاكتشاف عقار مختلف.</p><button class="btn btn-outline btn-small" type="button" id="dailyPickButton">اكتشف الآن ←</button></div></div></section>
     <section class="section"><div class="section-head"><div><span class="section-kicker">مختارة من السوق</span><h2 class="section-title">أحدث العقارات</h2><p class="section-desc">العقارات المعتمدة والمتاحة للشراء.</p></div><button class="text-link" data-page="market">عرض جميع العقارات ←</button></div><div id="featuredCards" class="cards"><div class="empty"><b>جارٍ تحميل العقارات</b>لحظة واحدة...</div></div></section>
   </section>
 
@@ -725,6 +726,24 @@
   const money = n => Number(n||0).toLocaleString('en-US');
   const esc = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const imgUrl = key => key ? `/images/${String(key).split('/').map(encodeURIComponent).join('/')}` : '/assets/cover.png';
+  const QUEST_STORAGE_KEY='aqaar-daily-adventure-v1';
+  const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const readQuestData=()=>{try{return JSON.parse(localStorage.getItem(QUEST_STORAGE_KEY)||'{}')||{};}catch(_){return {};}};
+  function questData(){const today=localDay(),data=readQuestData();if(data.day!==today){data.day=today;data.done={};data.rewardClaimed=false;}data.done=data.done||{};data.points=Number(data.points||0);return data;}
+  function saveQuestData(data){try{localStorage.setItem(QUEST_STORAGE_KEY,JSON.stringify(data));}catch(_){}}
+  function trackDailyQuest(key){const data=questData();if(!data.done[key]){data.done[key]=true;data.points+=25;saveQuestData(data);renderDailyAdventure();toast('اكتملت مهمة يومية! +25 نقطة مستكشف');}}
+  function renderDailyAdventure(){
+    const data=questData();const tasks=[['market','تصفح السوق العقاري','افتح قسم العقارات'],['map','استكشف خريطة الرياض','افتح الخريطة التفاعلية'],['community','زر مجتمع اللاعبين','افتح القروبات والسيرفرات']];
+    const done=tasks.filter(([key])=>data.done[key]).length;
+    const points=$('#questPoints'),list=$('#dailyQuestTasks'),progress=$('#questProgressBar'),label=$('#questProgressLabel'),claim=$('#claimDailyReward'),status=$('#dailyRewardStatus'),streak=$('#questStreak');
+    if(points)points.textContent=money(data.points);if(label)label.textContent=done+' / 3 مهام';if(progress)progress.style.width=(done/3*100)+'%';
+    if(list)list.innerHTML=tasks.map(([key,title,desc])=>'<div class="quest-task '+(data.done[key]?'done':'')+'"><span>'+(data.done[key]?'✓':'○')+' '+title+'</span><small>'+(data.done[key]?'مكتملة':desc)+' · '+(data.done[key]?'+'+25:'25 نقطة')+'</small></div>').join('');
+    if(claim){claim.disabled=!!data.rewardClaimed;claim.textContent=data.rewardClaimed?'تم استلام مكافأة اليوم':'استلام مكافأة اليوم +20';}
+    if(status)status.textContent=data.rewardClaimed?'تمت إضافة 20 نقطة إلى نقاط المستكشف.':'ادخل يومياً لتحافظ على نشاطك.';
+    if(streak){let days=Number(data.streak||0);if(data.lastCheckin!==data.day){const prev=new Date(data.lastCheckin||'2000-01-01T00:00:00');const now=new Date(data.day+'T00:00:00');days=data.lastCheckin&&Math.round((now-prev)/86400000)===1?days:0;}streak.textContent=days+' يوم متواصل';}
+    const pick=$('#dailyPickText');if(pick){const items=state.listings||[];const chosen=items.length?items[Math.abs([...data.day].reduce((n,c)=>n+c.charCodeAt(0),0))%items.length]:null;pick.textContent=chosen?'جرّب مشاهدة '+chosen.title+' في حي '+(chosen.district||'الرياض')+'.':'ستظهر اختيارات اليوم عند توفر عقارات معتمدة.';const b=$('#dailyPickButton');if(b)b.dataset.dailyPick=chosen?String(chosen.id):'';}
+    saveQuestData(data);
+  }
   const statusLabel = s => ({pending:'بانتظار الموافقة',available:'متاح',sold:'تم البيع',rejected:'مرفوض',removed:'محذوف'})[s] || s;
   const toast = msg => { const el=$('#toast'); el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),3400); };
   async function api(path,opts={}){
@@ -741,7 +760,7 @@
   const go = page => {
     if(page==='admin'&&!state.me){state.adminPendingLogin=true;toast('سجل الدخول أولاً، وسنفتح لوحة الإدارة بعد الدخول.');showAuth('login');return;}if(page!=='admin')state.adminPendingLogin=false;
     if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='community'||page==='favorites')&&!state.me){toast('سجل الدخول أولاً لإكمال هذه العملية.');if(page==='add'||page==='chat'||page==='community'||page==='favorites')setTimeout(()=>showAuth('login'),180);return;}
-    state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
+    state.page=page; if(['market','map','community'].includes(page))trackDailyQuest(page); $('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
     if(page==='settings') loadSettings(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='map') renderRobloxRiyadhMap(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='community') loadCommunity(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
@@ -871,7 +890,7 @@
     const button=$('#compareNow');if(button)button.disabled=state.compareIds.length<2;
   }
   function refreshPropertyCards(){
-    drawCards('#featuredCards',state.listings.slice(0,3));
+    drawCards('#featuredCards',state.listings.slice(0,3));renderDailyAdventure();
     if(state.page==='market')drawMarket();
     if(state.page==='favorites')drawCards('#favoriteCards',state.favorites,'قائمتك فارغة','اضغط رمز القلب على أي عقار لحفظه هنا.');
   }
@@ -1860,7 +1879,7 @@
   function setSlide(i){state.slide=Math.max(0,Math.min(slides.length-1,i));const s=slides[state.slide];$('#slideCount').textContent=`الخطوة ${state.slide+1} من ${slides.length}`;$('#slideArt').textContent=s.icon;$('#slideTitle').textContent=s.title;$('#slideText').textContent=s.text;$('#slideProgress').style.width=`${(state.slide+1)/slides.length*100}%`;$$('[data-slide]').forEach(x=>x.classList.toggle('active',Number(x.dataset.slide)===state.slide));}
   function speakSlide(){if(!('speechSynthesis'in window)){toast('المتصفح لا يدعم الشرح الصوتي.');return;}speechSynthesis.cancel();const s=slides[state.slide];const utter=new SpeechSynthesisUtterance(`${s.title}. ${s.text}`);utter.lang='ar-SA';utter.rate=.92;utter.onstart=()=>{$('#playSlide').textContent='■ إيقاف الشرح';state.speech=true;};utter.onend=()=>{state.speech=false;if(state.autoPlay&&state.slide<slides.length-1){setSlide(state.slide+1);setTimeout(speakSlide,350);}else{state.autoPlay=false;$('#playSlide').textContent='▶ تشغيل الفيديو والشرح الصوتي';}};speechSynthesis.speak(utter);}
   document.addEventListener('click',async e=>{
-    if(e.target.closest('[data-ai-execute]')){await executeCommunityAIPending();return;}
+    if(e.target.closest('#claimDailyReward')){const data=questData();if(!data.rewardClaimed){data.rewardClaimed=true;const yesterday=new Date(data.day+'T00:00:00');yesterday.setDate(yesterday.getDate()-1);const prev=yesterday.getFullYear()+'-'+String(yesterday.getMonth()+1).padStart(2,'0')+'-'+String(yesterday.getDate()).padStart(2,'0');data.streak=data.lastCheckin===prev?Number(data.streak||0)+1:1;data.lastCheckin=data.day;data.points+=20;saveQuestData(data);renderDailyAdventure();toast('استلمت +20 نقطة مستكشف.');}return;}\n    if(e.target.closest('#dailyPickButton')){const id=e.target.closest('#dailyPickButton').dataset.dailyPick;if(id){go('market');setTimeout(()=>detail(id),100);}else toast('لا توجد عقارات متاحة للاختيار حالياً.');return;}\n    if(e.target.closest('[data-ai-execute]')){await executeCommunityAIPending();return;}
     if(e.target.closest('[data-ai-cancel]')){state.communityAiPendingAction=null;renderCommunityAssistant();return;}
     const communityTab=e.target.closest('[data-community-tab]');if(communityTab){setCommunityTab(communityTab.dataset.communityTab);return;}
     const communityOpen=e.target.closest('[data-community-open]');if(communityOpen){await openCommunityRoom(communityOpen.dataset.communityOpen,communityOpen.dataset.communityId,communityOpen.dataset.communityName);return;}
@@ -2165,7 +2184,7 @@
   }
 
   try{if(localStorage.getItem('aqaar-theme')==='light')document.body.classList.add('theme-light');}catch(_){}
-    $('#yearNow').textContent=new Date().getFullYear();loadMarketTools();bindPremiumEffects();setSlide(0);refresh().then(()=>{const params=new URLSearchParams(location.search),publicSlug=params.get('profile'),propertyId=params.get('property');if(publicSlug){state.profileSlug=publicSlug;go('public-profile');}else if(params.get('panel')==='staff')go('admin');else if(propertyId){go('market');detail(propertyId);}});
+    $('#yearNow').textContent=new Date().getFullYear();loadMarketTools();bindPremiumEffects();setSlide(0);renderDailyAdventure();refresh().then(()=>{const params=new URLSearchParams(location.search),publicSlug=params.get('profile'),propertyId=params.get('property');if(publicSlug){state.profileSlug=publicSlug;go('public-profile');}else if(params.get('panel')==='staff')go('admin');else if(propertyId){go('market');detail(propertyId);}});
   // Keep the visible balance and inbox in sync while the player is signed in.
   setInterval(async()=>{if(!state.me)return;try{const me=await api('/api/me');if(me.user){state.me=me.user;syncHeader();}}catch(_){}},30000);
   // Refresh published listings so new offers appear without a manual page reload.
