@@ -865,7 +865,8 @@
         </div><p class="profile-editor-hint">اختر ألوانك والخلفية، ثم احفظ. الخلفية حركات CSS خفيفة ولا تحتاج ملف فيديو.</p></div>
         <div class="profile-editor-section"><h3>🎵 أغنيتك في صفحة التعريف</h3>
           <div class="field"><label for="profileMusicTitle">اسم الأغنية أو المقطوعة</label><input id="profileMusicTitle" maxlength="80" value="${esc(state.profile.music_title||'')}" placeholder="اسم الأغنية"></div>
-          <div class="field"><label for="profileMusicFile">رفع ملف صوتي</label><input id="profileMusicFile" type="file" accept=".mp3,.m4a,.aac,.ogg,.wav,.webm,audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm"><p class="profile-editor-hint">الحد الأقصى 1.8 ميجابايت لكل لاعب. الصيغ: MP3 وM4A وAAC وOGG وWAV وWEBM.</p></div>
+          <div class="field"><label for="profileMusicUrl">رابط مباشر للأغنية (للملفات الطويلة)</label><input id="profileMusicUrl" type="url" maxlength="1000" value="${esc(state.profile.music_url||'')}" placeholder="https://example.com/song.mp3"><p class="profile-editor-hint">يجب أن يكون رابط HTTPS مباشرًا لملف صوتي MP3 أو M4A أو AAC أو OGG أو WAV أو WEBM، وليس رابط صفحة YouTube أو Spotify.</p></div>
+          <div class="field"><label for="profileMusicFile">أو ارفع ملفاً صوتياً</label><input id="profileMusicFile" type="file" accept=".mp3,.m4a,.aac,.ogg,.wav,.webm,audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm"><p class="profile-editor-hint">الحد الأقصى 1.8 ميجابايت لكل لاعب. الصيغ: MP3 وM4A وAAC وOGG وWAV وWEBM.</p></div>
           <label style="display:flex;gap:8px;align-items:flex-start;font-size:10px;color:var(--muted);line-height:1.8"><input id="profileMusicRights" type="checkbox" style="margin-top:4px"> أؤكد أنني أملك حقوق هذا الملف الصوتي أو لدي إذن باستخدامه.</label>
           <div class="profile-audio-tools"><button class="btn btn-outline btn-small" type="button" id="uploadProfileMusic">رفع الأغنية</button><button class="btn btn-red btn-small ${state.profile.audio_url?'':'hidden'}" type="button" id="removeProfileMusic">حذف الأغنية</button><span class="help" id="profileMusicStatus">${state.profile.audio_url?'لديك أغنية مرفوعة.':'لم ترفع أغنية بعد.'}</span></div>
         </div>
@@ -878,9 +879,11 @@
     if(!file){toast('اختر ملفاً صوتياً أولاً.');return;}
     if(file.size>1800000){toast('حجم الأغنية أكبر من 1.8 ميجابايت.');return;}
     if(!$('#profileMusicRights')?.checked){toast('أكد امتلاكك الحقوق أو الإذن قبل رفع الأغنية.');return;}
+    if($('#profileMusicUrl')?.value.trim()){toast('امسح الرابط المباشر أولاً إذا كنت تريد رفع ملف من جهازك.');return;}
     const button=$('#uploadProfileMusic'),status=$('#profileMusicStatus');
     button.disabled=true;button.textContent='جارٍ الرفع...';
     try{
+      await api('/api/profile',{method:'PUT',body:JSON.stringify({slug:$('#profileSlug').value.trim(),bio:$('#profileBio').value,theme:$('#profileTheme').value,background:$('#profileBackground').value,musicTitle:$('#profileMusicTitle').value.trim()||file.name,musicUrl:''})});
       const form=new FormData();form.append('audio',file,file.name);form.append('title',$('#profileMusicTitle').value.trim()||file.name);form.append('rights','yes');
       await api('/api/profile/audio',{method:'POST',body:form});
       const fresh=await api('/api/profile/me');state.profile={...state.profile,...fresh.profile};
@@ -895,8 +898,10 @@
     const button=$('#removeProfileMusic');if(!confirm('حذف الأغنية من صفحة تعريفك؟'))return;
     button.disabled=true;
     try{
+      await api('/api/profile',{method:'PUT',body:JSON.stringify({slug:$('#profileSlug').value.trim(),bio:$('#profileBio').value,theme:$('#profileTheme').value,background:$('#profileBackground').value,musicTitle:'',musicUrl:''})});
       await api('/api/profile/audio',{method:'DELETE'});
-      state.profile={...state.profile,audio_url:''};
+      state.profile={...state.profile,audio_url:'',music_url:'',music_title:''};
+      $('#profileMusicUrl').value='';$('#profileMusicTitle').value='';
       $('#profileMusicStatus').textContent='تم حذف الأغنية.';
       button.classList.add('hidden');
       toast('تم حذف الأغنية من ملفك.');
@@ -1568,7 +1573,7 @@
     }
     if(e.target.id==='profileForm'){
       e.preventDefault();const button=e.target.querySelector('button[type="submit"]');button.disabled=true;
-      try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({slug:$('#profileSlug').value.trim(),bio:$('#profileBio').value,theme:$('#profileTheme').value,background:$('#profileBackground').value,musicTitle:$('#profileMusicTitle').value.trim()})});state.profile={...state.profile,...result.profile};const link=location.origin+'/?profile='+encodeURIComponent(result.profile.slug);e.target.querySelector('.help').textContent='رابطك: '+link;toast('تم حفظ تصميم صفحتك الشخصية.');}
+      try{const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({slug:$('#profileSlug').value.trim(),bio:$('#profileBio').value,theme:$('#profileTheme').value,background:$('#profileBackground').value,musicTitle:$('#profileMusicTitle').value.trim(),musicUrl:$('#profileMusicUrl').value.trim()})});state.profile={...state.profile,...result.profile};const link=location.origin+'/?profile='+encodeURIComponent(result.profile.slug);e.target.querySelector('.help').textContent='رابطك: '+link;toast('تم حفظ تصميم صفحتك الشخصية.');}
       catch(err){toast(err.message);}finally{button.disabled=false;}return;
     }
     if(e.target.id==='listingForm'){e.preventDefault();await submitListing(e.target);}
