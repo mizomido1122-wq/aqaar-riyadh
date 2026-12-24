@@ -1405,7 +1405,7 @@
     if(e.target.closest('[data-close]')){closeModal();return;}
     const compare=e.target.closest('[data-compare]');if(compare){e.preventDefault();e.stopPropagation();toggleCompare(compare.dataset.compare);return;}
     const share=e.target.closest('[data-share]');if(share){e.preventDefault();e.stopPropagation();await shareProperty(share.dataset.share);return;}
-    const removeCompare=e.target.closest('[data-compare-remove]');if(removeCompare){toggleCompare(removeCompare.dataset.compareRemove);compareProperties();return;}
+    const removeCompare=e.target.closest('[data-compare-remove]');if(removeCompare){toggleCompare(removeCompare.dataset.compareRemove);if(state.compareIds.length<2)closeModal();else compareProperties();return;}
     if(e.target.id==='compareNow'){compareProperties();return;}
     if(e.target.id==='clearCompare'){state.compareIds=[];saveMarketTools();renderCompareToolbar();refreshPropertyCards();toast('تم مسح قائمة المقارنة.');return;}
     if(e.target.id==='clearRecent'){state.recentViews=[];saveMarketTools();drawRecentViews();toast('تم مسح سجل المشاهدة.');return;}
