@@ -10,6 +10,7 @@ let recoverySchemaReady = false;
 let profileSchemaReady = false;
 let favoritesSchemaReady = false;
 let pushSchemaReady = false;
+let reviewSchemaReady = false;
 const VAPID_PUBLIC_KEY = 'BGKg5ztm6Yka3J6GdnQArOZnLDJM-Ug4AwORuUubJgfeOppnkAPm1ME5Mx-F9qS5YA2hf3ojUJG20dFtDIub6i8';
 
 function b64url(bytes) {
@@ -186,6 +187,26 @@ async function ensureFavoritesSchema(env) {
   `).run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_user_favorites_user ON user_favorites(user_id, created_at DESC)').run();
   favoritesSchemaReady = true;
+}
+
+async function ensureReviewSchema(env) {
+  if (reviewSchemaReady) return;
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS listing_reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      listing_id INTEGER NOT NULL,
+      buyer_id TEXT NOT NULL,
+      rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+      comment TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(listing_id,buyer_id),
+      FOREIGN KEY(listing_id) REFERENCES listings(id) ON DELETE CASCADE,
+      FOREIGN KEY(buyer_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+    )
+  `).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_listing_reviews_listing ON listing_reviews(listing_id,created_at DESC)').run();
+  reviewSchemaReady = true;
 }
 
 async function ensureProfileSchema(env) {
@@ -701,10 +722,28 @@ async function handleApi(request, env) {
     await ensureProfileSchema(env);
     let slug = ''; try { slug = decodeURIComponent(path.slice('/api/profile/'.length)).toLowerCase(); } catch (_) {}
     if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط الملف الشخصي غير صحيح.' }, 400);
-    const profile = await env.DB.prepare("SELECT u.username,u.display_name,u.avatar_url,COALESCE(p.slug,lower(u.username)) AS slug,COALESCE(p.bio,'') AS bio,COALESCE(p.theme,'emerald') AS theme,COALESCE(p.background,'aurora') AS background,COALESCE(p.music_title,'') AS music_title,COALESCE(p.music_url,'') AS music_url,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=u.roblox_id) AS has_audio FROM users u LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
+    const profile = await env.DB.prepare("SELECT u.roblox_id,u.username,u.display_name,u.avatar_url,COALESCE(p.slug,lower(u.username)) AS slug,COALESCE(p.bio,'') AS bio,COALESCE(p.theme,'emerald') AS theme,COALESCE(p.background,'aurora') AS background,COALESCE(p.music_title,'') AS music_title,COALESCE(p.music_url,'') AS music_url,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=u.roblox_id) AS has_audio FROM users u LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
     if (!profile) return json({ error: 'لم نعثر على هذا الملف الشخصي.' }, 404);
     profile.audio_url = profile.music_url || (profile.has_audio ? '/api/profile/audio/'+encodeURIComponent(profile.slug) : '');
+    const activity = await env.DB.prepare(`SELECT
+      (SELECT COUNT(*) FROM transactions WHERE buyer_id=?) AS purchases,
+      (SELECT COUNT(*) FROM transactions WHERE seller_id=?) AS sales,
+      (SELECT COUNT(*) FROM listings WHERE owner_id=? AND status IN ('available','sold')) AS listings`)
+      .bind(profile.roblox_id,profile.roblox_id,profile.roblox_id).first();
+    profile.activity = {
+      purchases:Number(activity?.purchases||0),
+      sales:Number(activity?.sales||0),
+      listings:Number(activity?.listings||0)
+    };
+    profile.achievements = [];
+    if (profile.activity.purchases > 0) profile.achievements.push({id:'first-home',title:'أول بيت',description:'اشترى أول عقار.'});
+    if (profile.activity.sales > 0) profile.achievements.push({id:'first-sale',title:'أول صفقة',description:'أتم أول عملية بيع.'});
+    if (profile.activity.sales >= 3) profile.achievements.push({id:'trusted-seller',title:'تاجر نشط',description:'أتم 3 عمليات بيع.'});
+    if (profile.activity.purchases >= 3) profile.achievements.push({id:'collector',title:'جامع البيوت',description:'اشترى 3 عقارات أو أكثر.'});
+    if (profile.activity.listings >= 3) profile.achievements.push({id:'showroom',title:'صاحب معرض',description:'نشر 3 عقارات أو أكثر.'});
+    if (profile.theme !== 'emerald' || profile.background !== 'aurora' || profile.music_url || profile.has_audio) profile.achievements.push({id:'designer',title:'مصمم مميز',description:'خصص صفحته الشخصية.'});
     delete profile.has_audio;
+    delete profile.roblox_id;
     return json({ profile });
   }
   if (path === '/api/recovery/start' && method === 'POST') {
@@ -886,13 +925,54 @@ async function handleApi(request, env) {
     return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   }
 
+  const reviewMatch = path.match(/^\/api\/listings\/(\\d+)\/reviews$/);
+  if (reviewMatch && (method === 'GET' || method === 'POST')) {
+    const listingId = Number(reviewMatch[1]);
+    if (!Number.isSafeInteger(listingId) || listingId <= 0) return json({ error: 'رقم العقار غير صحيح.' }, 400);
+    await ensureReviewSchema(env);
+    if (method === 'GET') {
+      const user = await currentUser(request, env);
+      const [rows, purchase, ownReview] = await Promise.all([
+        env.DB.prepare(`SELECT r.id,r.rating,r.comment,r.created_at,u.username,u.display_name
+          FROM listing_reviews r JOIN users u ON u.roblox_id=r.buyer_id
+          WHERE r.listing_id=? ORDER BY r.updated_at DESC LIMIT 30`).bind(listingId).all(),
+        user ? env.DB.prepare('SELECT id FROM transactions WHERE listing_id=? AND buyer_id=? LIMIT 1').bind(listingId,user.roblox_id).first() : null,
+        user ? env.DB.prepare('SELECT id,rating,comment,created_at,updated_at FROM listing_reviews WHERE listing_id=? AND buyer_id=? LIMIT 1').bind(listingId,user.roblox_id).first() : null
+      ]);
+      const stats = await env.DB.prepare('SELECT COUNT(*) AS count,COALESCE(ROUND(AVG(rating),1),0) AS average FROM listing_reviews WHERE listing_id=?').bind(listingId).first();
+      return json({ reviews: rows.results || [], count: Number(stats?.count||0), average: Number(stats?.average||0), canReview: !!purchase, ownReview: ownReview || null });
+    }
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    const body = await readJson(request);
+    const rating = Number(body.rating);
+    const comment = cleanText(body.comment || '', 400);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json({ error: 'اختر تقييماً من نجمة إلى خمس نجوم.' }, 400);
+    const purchase = await env.DB.prepare('SELECT id FROM transactions WHERE listing_id=? AND buyer_id=? LIMIT 1').bind(listingId,auth.user.roblox_id).first();
+    if (!purchase) return json({ error: 'التقييم متاح فقط للاعب الذي اشترى هذا العقار.' }, 403);
+    const listing = await env.DB.prepare('SELECT title,seller_id FROM listings LEFT JOIN transactions ON transactions.listing_id=listings.id WHERE listings.id=? LIMIT 1').bind(listingId).first();
+    if (!listing) return json({ error: 'العقار غير موجود.' }, 404);
+    await env.DB.prepare(`INSERT INTO listing_reviews (listing_id,buyer_id,rating,comment)
+      VALUES (?,?,?,?)
+      ON CONFLICT(listing_id,buyer_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,updated_at=datetime('now')`)
+      .bind(listingId,auth.user.roblox_id,rating,comment).run();
+    if (listing.seller_id && String(listing.seller_id)!==String(auth.user.roblox_id)) {
+      await env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?,?)'.replace(',?,?,?,?)',',?,?,?,?)'))
+        .bind(listing.seller_id,'review','تقييم جديد لعقارك',`قيّم ${auth.user.display_name || auth.user.username} عقار «${listing.title}» بـ ${rating} من 5.`).run();
+    }
+    const stats = await env.DB.prepare('SELECT COUNT(*) AS count,COALESCE(ROUND(AVG(rating),1),0) AS average FROM listing_reviews WHERE listing_id=?').bind(listingId).first();
+    return json({ ok:true, rating, comment, count:Number(stats?.count||0), average:Number(stats?.average||0) });
+  }
+
   if (path === '/api/listings' && method === 'GET') {
+    await ensureReviewSchema(env);
     const mine = url.searchParams.get('mine') === '1';
     let rows;
     if (mine) {
       const auth = await requireUser(request, env); if (auth.error) return auth.error;
       rows = await env.DB.prepare(
-        `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar
+        `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar,
+           (SELECT COUNT(*) FROM listing_reviews r WHERE r.listing_id=l.id) AS review_count,
+           (SELECT COALESCE(ROUND(AVG(r.rating),1),0) FROM listing_reviews r WHERE r.listing_id=l.id) AS average_rating
          FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
          WHERE l.owner_id=? ORDER BY l.created_at DESC LIMIT 100`
       ).bind(auth.user.roblox_id).all();
