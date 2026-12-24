@@ -1295,7 +1295,7 @@
       }
       $('#chatMessageInput').disabled=false;$('#chatSendButton').disabled=false;$('#chatRecordVoice').disabled=false;
       const callButton=$('#chatCallButton');if(callButton)callButton.disabled=!!state.call;
-      $$$('#chatContacts .chat-contact').forEach(el=>el.classList.toggle('active',el.dataset.chatUser===String(state.chatWith.id)));
+      $$('#chatContacts .chat-contact').forEach(el=>el.classList.toggle('active',el.dataset.chatUser===String(state.chatWith.id)));
     }catch(e){$('#chatMessages').innerHTML=`<div class="chat-hint">${esc(e.message)}</div>`;}
   }
   async function loadChat(){
