@@ -519,7 +519,7 @@
       if(!state.adminKey){try{state.adminKey=sessionStorage.getItem('aqaar-admin-key')||'';}catch(_){}}
       if(state.adminKey)extraHeaders['X-Admin-Key']=state.adminKey;
     }
-    const res=await fetch(path,{credentials:'same-origin',...opts,headers:extraHeaders});
+    const res=await fetch(path,{cache:'no-store',credentials:'include',...opts,headers:extraHeaders});
     const data=await res.json().catch(()=>({error:'تعذر قراءة استجابة الخادم.'}));
     if(!res.ok) throw new Error(data.error||`حدث خطأ (${res.status})`);
     return data;
@@ -1199,9 +1199,12 @@
       button.disabled=true;button.textContent=mode==='register'?'جارٍ إنشاء الحساب...':'جارٍ تسجيل الدخول...';
       try{
         const result=await api(mode==='register'?'/api/register':'/api/login',{method:'POST',body:JSON.stringify({username,password})});
+        // Confirm the session cookie was stored and is sent back before closing the login form.
+        const sessionCheck=await api('/api/me',{cache:'no-store'});
+        if(!sessionCheck.user)throw new Error('تم قبول بيانات الدخول لكن لم تُحفظ جلسة التطبيق. افتح عقار الرياض من رابطه المباشر ثم حاول مجدداً.');
         closeModal();await refresh();
         if(state.me){toast(result.message||'تم بنجاح.');if(state.adminPendingLogin){state.adminPendingLogin=false;go('admin');}else go('account');}
-        else toast('تمت العملية، لكن تعذر تحميل الحساب. حدّث الصفحة.');
+        else toast('تم تسجيل الدخول، لكن تعذر تحميل بيانات الحساب. حدّث الصفحة.');
       }catch(err){toast(err.message);}
       finally{if($('#authSubmit')){$('#authSubmit').disabled=false;$('#authSubmit').textContent=mode==='register'?'إنشاء الحساب':'دخول';}}
       return;
