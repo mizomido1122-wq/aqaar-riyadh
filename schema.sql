@@ -245,3 +245,18 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(roblox_id);
+
+
+CREATE TABLE IF NOT EXISTS listing_reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  listing_id INTEGER NOT NULL,
+  buyer_id TEXT NOT NULL,
+  rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(listing_id,buyer_id),
+  FOREIGN KEY(listing_id) REFERENCES listings(id) ON DELETE CASCADE,
+  FOREIGN KEY(buyer_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_listing_reviews_listing ON listing_reviews(listing_id,created_at DESC);
