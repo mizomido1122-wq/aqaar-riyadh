@@ -1326,7 +1326,7 @@
     if(e.target.closest('[data-back-auth]')){showAuth('login');return;}
     if(e.target.closest('[data-copy-recovery-code]')){const code=$('#recoveryCodeVisible')?.textContent||'';if(code){try{await navigator.clipboard.writeText(code);toast('تم نسخ رمز التحقق.');}catch(_){window.prompt('انسخ رمز التحقق:',code);}}return;}
     const authModeBtn=e.target.closest('[data-auth-mode]');if(authModeBtn){showAuth(authModeBtn.dataset.authMode);return;}
-    if(e.target.closest('[data-logout]')){if(!confirm('تسجيل الخروج من حسابك؟'))return;try{await api('/api/logout',{method:'POST',body:'{}'});state.me=null;syncHeader();toast('تم تسجيل الخروج.');go('home');}catch(err){toast(err.message);}return;}
+    if(e.target.closest('[data-logout]')){if(!confirm('تسجيل الخروج من حسابك؟'))return;try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration('/');const sub=await reg?.pushManager.getSubscription();if(sub){await api('/api/push/unsubscribe',{method:'POST',body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe().catch(()=>{});}}await api('/api/logout',{method:'POST',body:'{}'});state.me=null;syncHeader();toast('تم تسجيل الخروج.');go('home');}catch(err){toast(err.message);}return;}
     if(e.target.closest('[data-close]')){closeModal();return;}
     const favorite=e.target.closest('[data-favorite]');if(favorite){e.preventDefault();e.stopPropagation();await toggleFavorite(favorite.dataset.favorite,favorite);return;}
     const dt=e.target.closest('[data-detail]');if(dt){detail(dt.dataset.detail);return;}
