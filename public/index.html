@@ -704,7 +704,7 @@
   }
   const go = page => {
     if(page==='admin'&&!state.me){state.adminPendingLogin=true;toast('سجل الدخول أولاً، وسنفتح لوحة الإدارة بعد الدخول.');showAuth('login');return;}if(page!=='admin')state.adminPendingLogin=false;
-    if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='community'||page==='favorites')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add'||page==='chat') setTimeout(()=>showAuth('login'),250);return;}
+    if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='community'||page==='favorites')&&!state.me){toast('سجل الدخول أولاً لإكمال هذه العملية.');if(page==='add'||page==='chat'||page==='community'||page==='favorites')setTimeout(()=>showAuth('login'),180);return;}
     state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
