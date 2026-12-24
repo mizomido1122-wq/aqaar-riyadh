@@ -1111,6 +1111,9 @@
   async function setupCallPeer(){
     if(!state.call||!state.callLocalStream)throw new Error('الميكروفون غير جاهز.');
     const iceConfig=await api('/api/chat/call/ice-config');
+    if(!iceConfig.turnEnabled){
+      $('#voiceCallStatus').textContent='خادم TURN غير مفعّل. قد يفشل الاتصال بين الشبكات المختلفة حتى تضيف مفاتيح TURN في Cloudflare.';
+    }
     const pc=new RTCPeerConnection({iceServers:iceConfig.iceServers||[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}],iceCandidatePoolSize:8,bundlePolicy:'max-bundle'});
     state.callPc=pc;
     state.call.makingOffer=false;state.call.ignoreOffer=false;state.call.isSettingRemoteAnswerPending=false;
