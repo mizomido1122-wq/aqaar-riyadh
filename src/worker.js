@@ -2226,7 +2226,7 @@ export default {
         });
       }
       if (url.pathname === '/sitemap.xml' && (request.method === 'GET' || request.method === 'HEAD')) {
-        const origin = url.origin;
+        const origin = url.origin; // Use the request origin directly for absolute sitemap URLs.
         const pages = ['/', '/privacy.html', '/terms.html'];
         const entries = pages.map(path => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
         const xml = [
