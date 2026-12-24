@@ -7,6 +7,7 @@ let chatSchemaReady = false;
 let purchaseSchemaReady = false;
 let recoverySchemaReady = false;
 let profileSchemaReady = false;
+let favoritesSchemaReady = false;
 
 function b64url(bytes) {
   let s = '';
@@ -166,6 +167,22 @@ async function ensureChatSchema(env) {
   `).run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_chat_call_signals_poll ON chat_call_signals(call_id, receiver_id, id)').run();
   chatSchemaReady = true;
+}
+
+async function ensureFavoritesSchema(env) {
+  if (favoritesSchemaReady) return;
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS user_favorites (
+      user_id TEXT NOT NULL,
+      listing_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY(user_id, listing_id),
+      FOREIGN KEY(user_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+      FOREIGN KEY(listing_id) REFERENCES listings(id) ON DELETE CASCADE
+    )
+  `).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_user_favorites_user ON user_favorites(user_id, created_at DESC)').run();
+  favoritesSchemaReady = true;
 }
 
 async function ensureProfileSchema(env) {
@@ -396,6 +413,34 @@ async function handleApi(request, env) {
     if (!user) return json({ user: null });
     const count = await env.DB.prepare('SELECT COUNT(*) AS unread FROM notifications WHERE roblox_id = ? AND is_read = 0').bind(user.roblox_id).first();
     return json({ user: { ...user, isAdmin: isAdmin(user, env) }, unread: count?.unread || 0 });
+  }
+
+  if (path === '/api/favorites' && method === 'GET') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureFavoritesSchema(env);
+    const rows = await env.DB.prepare(
+      `SELECT l.*,u.display_name AS owner_name,u.username AS owner_username,u.avatar_url AS owner_avatar
+       FROM user_favorites f JOIN listings l ON l.id=f.listing_id
+       LEFT JOIN users u ON u.roblox_id=l.owner_id
+       WHERE f.user_id=? AND l.status='available' ORDER BY f.created_at DESC LIMIT 100`
+    ).bind(auth.user.roblox_id).all();
+    return json({ favorites: rows.results || [] });
+  }
+
+  const favoriteMatch = path.match(/^\/api\/favorites\/(\d+)$/);
+  if (favoriteMatch && (method === 'POST' || method === 'DELETE')) {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureFavoritesSchema(env);
+    const listingId = Number(favoriteMatch[1]);
+    if (!Number.isSafeInteger(listingId) || listingId <= 0) return json({ error: 'رقم العقار غير صحيح.' }, 400);
+    if (method === 'POST') {
+      const listing = await env.DB.prepare("SELECT id FROM listings WHERE id=? AND status='available' LIMIT 1").bind(listingId).first();
+      if (!listing) return json({ error: 'هذا العقار غير متاح للحفظ.' }, 404);
+      await env.DB.prepare('INSERT OR IGNORE INTO user_favorites (user_id,listing_id) VALUES (?,?)').bind(auth.user.roblox_id,listingId).run();
+      return json({ ok: true, saved: true });
+    }
+    await env.DB.prepare('DELETE FROM user_favorites WHERE user_id=? AND listing_id=?').bind(auth.user.roblox_id,listingId).run();
+    return json({ ok: true, saved: false });
   }
 
   if (path === '/api/profile/me' && method === 'GET') {
