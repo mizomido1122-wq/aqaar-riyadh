@@ -11,6 +11,10 @@ run_worker_first = true
 STARTING_BALANCE = "200000"
 # رمز لوحة الإدارة يضبط كـ Secret باسم ADMIN_PANEL_KEY في Cloudflare فقط.
 
+[ai]
+binding = "AI"
+remote = true
+
 [[d1_databases]]
 binding = "DB"
 database_name = "aqaar-riyadh-db"
