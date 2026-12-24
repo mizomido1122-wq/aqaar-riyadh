@@ -465,6 +465,40 @@
     @media(max-width:900px){.roblox-map-layout{grid-template-columns:1fr}.roblox-map-sidebar{min-height:0}.roblox-map-districts{grid-template-columns:repeat(2,minmax(0,1fr))}.map-side-tip{margin-top:12px}.roblox-map-listings{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:620px){.roblox-map-hero{padding:12px}.roblox-map-heading{align-items:flex-start;flex-direction:column}.roblox-map-heading h2{font-size:19px}.roblox-map-stats{width:100%}.roblox-map-stats>div{flex:1}.roblox-map-listings{grid-template-columns:1fr}.roblox-map-list-head{align-items:flex-start}.roblox-map-list-head .btn{white-space:nowrap;padding:9px}.roblox-map-legend{font-size:9px}.roblox-map-controls{top:7px;right:7px;left:7px}}
 
+
+  /* Community: groups, rooms and AI assistant */
+  .community-columns{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr);gap:14px;align-items:start}
+  .community-form{display:grid;gap:11px}.community-form .field{margin:0}
+  .community-list{display:grid;gap:10px}
+  .community-card{border:1px solid var(--line);background:#0e1f18;border-radius:16px;padding:15px;display:grid;gap:10px}
+  .community-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .community-card h3{font-size:14px;margin:0 0 5px}.community-card p{font-size:11px;line-height:1.8;color:var(--muted);margin:0}
+  .community-meta{display:flex;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:10px}
+  .community-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .community-code{font-size:10px;color:var(--gold2);border:1px dashed var(--line);padding:7px 10px;border-radius:9px;overflow-wrap:anywhere}
+  .community-room{margin-top:14px}.community-room-head{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .community-room-head h2{font-family:'Alexandria';font-size:19px;margin:5px 0}.community-room-head p{font-size:10px;margin:0}
+  .community-messages{height:min(56vh,520px);min-height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px 4px}
+  .community-message{max-width:min(82%,620px);padding:10px 13px;border:1px solid var(--line);border-radius:14px;background:#142a20;align-self:flex-start;overflow-wrap:anywhere}
+  .community-message.mine{align-self:flex-end;background:#3b3525;border-color:#d8bb7e55}
+  .community-message b{font-size:10px;color:var(--gold2)}.community-message p{font-size:12px;line-height:1.8;white-space:pre-wrap;margin:5px 0}.community-message time{font-size:9px;color:var(--muted)}
+  .community-compose{display:flex;gap:9px;align-items:flex-end;border-top:1px solid var(--line);padding-top:14px}
+  .community-compose textarea,.ai-compose textarea{flex:1;min-width:0;resize:vertical;min-height:45px;max-height:140px;background:#0a1913;color:var(--white);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;font-size:12px}
+  .ai-panel{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px}
+  .ai-chat{border:1px solid var(--line);border-radius:18px;background:#0c1d16;overflow:hidden}
+  .ai-chat-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}
+  .ai-avatar{height:42px;width:42px;border-radius:14px;background:linear-gradient(135deg,#ead39a,#9fc89d);color:#1c3025;display:grid;place-items:center;font-size:21px}
+  .ai-chat-head b{font-size:13px}.ai-chat-head small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+  .ai-messages{height:min(53vh,480px);min-height:250px;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:11px}
+  .ai-bubble{max-width:90%;padding:11px 13px;border-radius:14px;background:#173126;border:1px solid var(--line);font-size:12px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+  .ai-bubble.user{align-self:flex-end;background:#403723}.ai-bubble.error{border-color:#a65b52;color:#ffd0c9}
+  .ai-compose{display:flex;gap:9px;align-items:flex-end;padding:13px;border-top:1px solid var(--line)}
+  .ai-suggestions{display:grid;gap:8px}.ai-suggestions button{width:100%;text-align:right}
+  body.theme-light .community-card,body.theme-light .ai-chat{background:#f8faf6;color:#1d3026}
+  body.theme-light .community-message,body.theme-light .ai-bubble{background:#edf3eb;color:#1d3026}
+  @media(max-width:850px){.community-columns,.ai-panel{grid-template-columns:1fr}}
+  @media(max-width:650px){.community-compose,.ai-compose{align-items:stretch;flex-direction:column}.community-compose .btn,.ai-compose .btn{width:100%}.community-room-head{align-items:flex-start}.mobile-nav{overflow-x:auto;justify-content:flex-start;gap:5px}.mobile-nav button{flex:0 0 58px}}
+
 </style>
 </head>
 <body>
@@ -474,7 +508,7 @@
     <span><span class="brand-name">عقار الرياض</span><span class="brand-sub">سوق العقارات داخل روبلوكس</span></span>
   </a>
   <nav class="navlinks" aria-label="التنقل">
-    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="map">خريطة الرياض</button><button data-page="favorites">المحفوظات</button><button data-page="insights">مؤشر السوق</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button data-page="settings">الإعدادات</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
+    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="map">خريطة الرياض</button><button data-page="favorites">المحفوظات</button><button data-page="insights">مؤشر السوق</button><button data-page="chat">الشات</button><button data-page="community">المجتمع</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button data-page="settings">الإعدادات</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
   </nav>
   <div class="nav-actions"><span id="walletMini" class="wallet-mini hidden">◈ <b id="miniBalance">0</b> ريال عقار</span><button id="loginBtn" class="btn btn-gold btn-small" data-login>دخول</button><div id="userMini" class="user-mini hidden"><img id="miniAvatar" class="avatar" src="" alt="صورة اللاعب"><span class="user-name" id="miniName"></span></div><button id="bellBtn" class="icon-btn hidden" data-page="notifications" aria-label="الإشعارات">♧</button><button id="soundToggle" class="sound-toggle" type="button" aria-label="كتم أصوات الموقع" aria-pressed="true" title="صوت الموقع يعمل">♫</button><button class="icon-btn mobile-menu" data-page="market">☰</button></div>
 </div></header>
@@ -600,6 +634,22 @@
     <div class="notice-box" style="margin-top:12px">استخدم الشات باحترام. لا ترسل كلمات مرورك أو معلوماتك الخاصة لأي لاعب.</div>
   </section>
 
+
+  <section id="view-community" class="view">
+    <div class="page-heading"><span class="section-kicker">مجتمع عقار الرياض</span><h1>القروبات والسيرفرات والمساعد الذكي</h1><p>كوّن مجتمعك، افتح سيرفرًا للدردشة، أو اسأل مساعد عقار الرياض عن السوق والمنصة.</p></div>
+    <div id="communityTabs" class="admin-tabs">
+      <button type="button" class="admin-tab active" data-community-tab="groups">القروبات</button>
+      <button type="button" class="admin-tab" data-community-tab="servers">السيرفرات</button>
+      <button type="button" class="admin-tab" data-community-tab="assistant">المساعد الذكي</button>
+    </div>
+    <div id="communityContent"><div class="panel"><div class="empty">جارٍ تحميل المجتمع...</div></div></div>
+    <div id="communityRoomPanel" class="panel community-room hidden">
+      <div class="community-room-head"><div><span class="section-kicker">محادثة المجتمع</span><h2 id="communityRoomTitle">الغرفة</h2><p id="communityRoomSubtitle" class="muted">رسائل الأعضاء</p></div><button id="communityRoomBack" type="button" class="btn btn-outline btn-small">رجوع</button></div>
+      <div id="communityRoomMessages" class="community-messages"><div class="empty">جارٍ تحميل الرسائل...</div></div>
+      <form id="communityRoomForm" class="community-compose"><textarea id="communityRoomInput" maxlength="500" rows="2" placeholder="اكتب رسالة للأعضاء..."></textarea><button id="communityRoomSend" type="submit" class="btn btn-gold">إرسال</button></form>
+    </div>
+  </section>
+
   <section id="view-notifications" class="view"><div class="page-heading"><span class="section-kicker">مركز التنبيهات</span><h1>إشعاراتك</h1><p>كل جديد يخص عقاراتك ومحفظتك.</p></div><div class="panel"><div class="panel-title"><h2>آخر الرسائل</h2><button id="readAll" class="text-link">تحديد الكل كمقروء</button></div><div id="notificationsList" class="stack"><div class="empty"><b>لا توجد إشعارات</b>سجل الدخول لمتابعة رسائلك.</div></div></div></section>
 
   <section id="view-tutorial" class="view"><div class="page-heading"><span class="section-kicker">دليل المستخدم</span><h1>كيف تستخدم عقار الرياض؟</h1><p>شرح مرئي وصوتي يوضح أهم خطوات الموقع.</p></div><div class="tutorial-layout"><div class="tutorial-player"><div><span class="slide-count" id="slideCount">الخطوة 1 من 4</span><div class="slide-art" id="slideArt">🔐</div><h2 class="slide-title" id="slideTitle">سجل دخولك بحساب Roblox</h2><p class="slide-text" id="slideText">اضغط تسجيل الدخول، ثم وافق من صفحة Roblox الرسمية. لن نطلب كلمة مرورك داخل هذا الموقع.</p></div><div><div class="progress"><i id="slideProgress"></i></div><div class="tutorial-controls"><button class="btn btn-outline btn-small" id="prevSlide">السابق</button><button class="btn btn-gold btn-small" id="playSlide">▶ تشغيل الفيديو والشرح الصوتي</button><button class="btn btn-outline btn-small" id="nextSlide">التالي</button></div></div></div><div class="tutorial-list" id="tutorialList"><button class="tutorial-step active" data-slide="0"><span class="step-no">1</span><span><b>تسجيل الدخول</b><small>اربط حسابك بطريقة آمنة.</small></span></button><button class="tutorial-step" data-slide="1"><span class="step-no">2</span><span><b>أضف عقارك وصورته</b><small>أدخل السعر والحي وارفع صورة البيت.</small></span></button><button class="tutorial-step" data-slide="2"><span class="step-no">3</span><span><b>اشترِ بيتاً</b><small>تأكد من السعر ثم أكمل الشراء.</small></span></button><button class="tutorial-step" data-slide="3"><span class="step-no">4</span><span><b>تابع رصيدك وإشعاراتك</b><small>تصل الرسائل عند البيع أو تعديل الرصيد.</small></span></button><div class="notice-box">الصوت يعتمد على أصوات اللغة العربية المتاحة في جهازك ومتصفحك. يمكنك تشغيل الشرح أو إيقافه من الزر.</div></div></div></section>
@@ -607,7 +657,7 @@
   <section id="view-admin" class="view"><div class="page-heading"><span class="section-kicker">منطقة محمية</span><h1>لوحة تحكم الإدارة</h1><p>هذه المنطقة محمية برمز الإدارة.</p></div><div id="adminContent"><div class="panel"><b>هذه الصفحة للإدارة فقط.</b><p class="muted">سجل الدخول بحساب المدير المعتمد.</p></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© <span id="yearNow"></span> عقار الرياض. منصة مجتمعية لماب روبلوكس.</span><span>ليست خدمة عقارية حقيقية ولا تمثل Roblox Corporation.</span><span>العملة افتراضية داخل الموقع فقط.</span><span><a href="/privacy.html">الخصوصية</a> · <a href="/terms.html">الشروط</a></span></div></footer>
-<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button><button data-page="settings"><span>⚙</span>الإعدادات</button><button type="button" data-install-app><span>↓</span>تثبيت</button></nav>
+<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="community"><span>♧</span>المجتمع</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button><button data-page="settings"><span>⚙</span>الإعدادات</button><button type="button" data-install-app><span>↓</span>تثبيت</button></nav>
 <div id="voiceCallOverlay" class="voice-call-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="voiceCallName">
   <div class="voice-call-card">
     <div class="voice-call-pulse"><span>♫</span></div>
@@ -629,7 +679,7 @@
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},mapDistrict:'all',mapCamera:{x:0,y:0,zoom:1},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callVibrationTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',compareIds:[],recentViews:[],ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
+  const state = {communityTab:'groups',communityGroups:[],communityServers:[],communityActive:null,communityMessages:[],communityAiHistory:[],config:{loginEnabled:false,startingBalance:200000},mapDistrict:'all',mapCamera:{x:0,y:0,zoom:1},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callVibrationTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',compareIds:[],recentViews:[],ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -654,11 +704,11 @@
   }
   const go = page => {
     if(page==='admin'&&!state.me){state.adminPendingLogin=true;toast('سجل الدخول أولاً، وسنفتح لوحة الإدارة بعد الدخول.');showAuth('login');return;}if(page!=='admin')state.adminPendingLogin=false;
-    if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='favorites')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add'||page==='chat') setTimeout(()=>showAuth('login'),250);return;}
+    if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='community'||page==='favorites')&&!state.me){toast('سجل الدخول أولاً.');if(page==='add'||page==='chat') setTimeout(()=>showAuth('login'),250);return;}
     state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
-    if(page==='settings') loadSettings(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='map') renderRobloxRiyadhMap(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
+    if(page==='settings') loadSettings(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='map') renderRobloxRiyadhMap(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='community') loadCommunity(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
   };
   function loadSettings(){
     const read=(key,fallback)=>{try{const v=localStorage.getItem(key);return v===null?fallback:v;}catch(_){return fallback;}};
@@ -1080,6 +1130,123 @@
     if(!state.me)return;$('#notificationsList').innerHTML='<div class="empty">جارٍ التحميل...</div>';
     try{const d=await api('/api/notifications');state.notifications=d.notifications||[];$('#notificationsList').innerHTML=state.notifications.length?state.notifications.map(n=>`<div class="notification ${n.is_read?'':'unread'}"><div><b>${esc(n.title)}</b><p>${esc(n.body)}</p>${!n.is_read?`<button class="text-link" data-read="${n.id}">تحديد كمقروء</button>`:''}</div><time>${esc(n.created_at||'')}</time></div>`).join(''):'<div class="empty"><b>صندوقك هادئ</b>ستظهر هنا رسائل الشراء وتعديل الرصيد ومراجعة العقار.</div>';}catch(e){$('#notificationsList').innerHTML=`<div class="notice-box">${esc(e.message)}</div>`;}
   }
+
+  function renderCommunityTabs(){
+    $('#communityTabs [data-community-tab]').forEach(button=>button.classList.toggle('active',button.dataset.communityTab===state.communityTab));
+  }
+  function renderCommunityHome(){
+    const box=$('#communityContent');if(!box)return;
+    $('#communityRoomPanel')?.classList.add('hidden');
+    box.classList.remove('hidden');
+    renderCommunityTabs();
+    if(state.communityTab==='groups'){
+      const cards=state.communityGroups.map(g=>{
+        const owner=String(g.owner_username||'')===String(state.me?.username||'');
+        const joined=!!Number(g.is_member);
+        const code=owner&&g.invite_code?'<div class="community-code">رمز دعوة خاص: <b>'+esc(g.invite_code)+'</b> <button class="text-link" type="button" data-copy-community-code="'+esc(g.invite_code)+'">نسخ</button></div>':'';
+        const actions=joined?'<button class="btn btn-gold btn-small" data-community-open="groups" data-community-id="'+Number(g.id)+'" data-community-name="'+esc(g.name)+'">فتح القروب</button>'+(owner?'':'<button class="btn btn-outline btn-small" data-community-leave="groups" data-community-id="'+Number(g.id)+'">مغادرة</button>'):'<button class="btn btn-outline btn-small" data-community-join="groups" data-community-id="'+Number(g.id)+'" data-private="'+(g.privacy==='private'?'1':'0')+'">انضمام</button>';
+        return '<article class="community-card"><div class="community-card-head"><div><h3>'+esc(g.name)+'</h3><p>'+esc(g.description||'لا يوجد وصف لهذا القروب.')+'</p></div><span class="status">'+(g.privacy==='private'?'خاص':'عام')+'</span></div><div class="community-meta"><span>المنشئ: @'+esc(g.owner_username)+'</span><span>الأعضاء: '+Number(g.member_count||0)+'</span></div>'+code+'<div class="community-actions">'+actions+'</div></article>';
+      }).join('');
+      box.innerHTML='<div class="community-columns"><div class="panel"><div class="panel-title"><h2>إنشاء قروب</h2><span>أنشئ مجتمعك</span></div><form id="communityGroupForm" class="community-form"><div class="field"><label>اسم القروب</label><input name="name" required minlength="3" maxlength="50" placeholder="مثال: ملاك فلل الرياض"></div><div class="field"><label>الوصف</label><textarea name="description" maxlength="220" placeholder="عن ماذا يتحدث القروب؟"></textarea></div><div class="field"><label>الخصوصية</label><select name="privacy"><option value="public">عام، يستطيع الجميع الانضمام</option><option value="private">خاص، يحتاج رمز دعوة</option></select></div><button class="btn btn-gold" type="submit">إنشاء القروب</button></form></div><div class="panel"><div class="panel-title"><h2>القروبات المتاحة</h2><span>'+state.communityGroups.length+' قروب</span></div><div class="community-list">'+(cards||'<div class="empty"><b>لا توجد قروبات بعد</b>أنشئ أول قروب للمجتمع.</div>')+'</div></div></div>';
+      return;
+    }
+    if(state.communityTab==='servers'){
+      const cards=state.communityServers.map(s=>{
+        const owner=String(s.owner_username||'')===String(state.me?.username||'');
+        const joined=!!Number(s.is_member);
+        const code=owner&&s.invite_code&&Number(s.is_private)?'<div class="community-code">رمز دعوة السيرفر: <b>'+esc(s.invite_code)+'</b> <button class="text-link" type="button" data-copy-community-code="'+esc(s.invite_code)+'">نسخ</button></div>':'';
+        const actions=joined?'<button class="btn btn-gold btn-small" data-community-open="servers" data-community-id="'+Number(s.id)+'" data-community-name="'+esc(s.name)+'">دخول السيرفر</button>'+(owner?'':'<button class="btn btn-outline btn-small" data-community-leave="servers" data-community-id="'+Number(s.id)+'">مغادرة</button>'):'<button class="btn btn-outline btn-small" data-community-join="servers" data-community-id="'+Number(s.id)+'" data-private="'+(Number(s.is_private)?'1':'0')+'">انضمام</button>';
+        return '<article class="community-card"><div class="community-card-head"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.description||'سيرفر مجتمع عقار الرياض.')+'</p></div><span class="status">'+(Number(s.is_private)?'خاص':'عام')+'</span></div><div class="community-meta"><span>المنشئ: @'+esc(s.owner_username)+'</span><span>الأعضاء: '+Number(s.member_count||0)+'</span></div>'+code+'<div class="community-actions">'+actions+'</div></article>';
+      }).join('');
+      box.innerHTML='<div class="community-columns"><div class="panel"><div class="panel-title"><h2>إنشاء سيرفر</h2><span>غرفة تواصل دائمة</span></div><form id="communityServerForm" class="community-form"><div class="field"><label>اسم السيرفر</label><input name="name" required minlength="3" maxlength="50" placeholder="مثال: سوق العقار والتبادل"></div><div class="field"><label>الوصف</label><textarea name="description" maxlength="220" placeholder="اكتب فكرة السيرفر وقوانينه..."></textarea></div><label class="setting-row"><span><b>سيرفر خاص</b><p>الدخول برمز دعوة فقط.</p></span><input name="isPrivate" type="checkbox"></label><button class="btn btn-gold" type="submit">إنشاء السيرفر</button></form></div><div class="panel"><div class="panel-title"><h2>السيرفرات المتاحة</h2><span>'+state.communityServers.length+' سيرفر</span></div><div class="community-list">'+(cards||'<div class="empty"><b>لا توجد سيرفرات بعد</b>أنشئ أول سيرفر للتواصل.</div>')+'</div></div></div>';
+      return;
+    }
+    renderCommunityAssistant();
+  }
+  async function loadCommunity(){
+    const box=$('#communityContent');if(!state.me){if(box)box.innerHTML='<div class="panel"><div class="empty"><b>سجل الدخول أولاً</b>تحتاج حساباً للمشاركة في المجتمع.</div></div>';return;}
+    if(box)box.innerHTML='<div class="panel"><div class="empty">جارٍ تحميل القروبات والسيرفرات...</div></div>';
+    try{
+      const results=await Promise.all([api('/api/community/groups'),api('/api/community/servers')]);
+      state.communityGroups=results[0].groups||[];state.communityServers=results[1].servers||[];
+      if(state.communityActive)await loadCommunityRoom();else renderCommunityHome();
+    }catch(error){if(box)box.innerHTML='<div class="panel"><div class="notice-box">'+esc(error.message)+'</div></div>';}
+  }
+  async function refreshCommunityLists(){
+    const results=await Promise.all([api('/api/community/groups'),api('/api/community/servers')]);
+    state.communityGroups=results[0].groups||[];state.communityServers=results[1].servers||[];
+    renderCommunityHome();
+  }
+  function setCommunityTab(tab){
+    state.communityTab=['groups','servers','assistant'].includes(tab)?tab:'groups';
+    state.communityActive=null;
+    renderCommunityHome();
+  }
+  async function openCommunityRoom(type,id,name){
+    state.communityActive={type:type,id:Number(id),name:name||'محادثة المجتمع'};
+    $('#communityContent').classList.add('hidden');
+    $('#communityRoomPanel').classList.remove('hidden');
+    $('#communityRoomTitle').textContent=state.communityActive.name;
+    $('#communityRoomSubtitle').textContent=type==='groups'?'محادثة أعضاء القروب':'محادثة أعضاء السيرفر';
+    $('#communityRoomMessages').innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
+    await loadCommunityRoom();
+  }
+  async function loadCommunityRoom(){
+    if(!state.communityActive)return;
+    const active=state.communityActive,box=$('#communityRoomMessages');
+    try{
+      const data=await api('/api/community/'+active.type+'/'+active.id+'/messages');
+      state.communityMessages=data.messages||[];
+      const signature=state.communityMessages.map(m=>m.id).join(',');
+      if(box.dataset.signature!==signature){
+        box.innerHTML=state.communityMessages.length?state.communityMessages.map(m=>{
+          const mine=String(m.sender_id)===String(state.me?.roblox_id);
+          return '<article class="community-message '+(mine?'mine':'')+'"><b>'+esc(m.display_name||m.username||'لاعب')+'</b><p>'+esc(m.body)+'</p><time>'+esc(m.created_at||'')+'</time></article>';
+        }).join(''):'<div class="empty"><b>لا توجد رسائل بعد</b>ابدأ الحديث مع أعضاء المجتمع.</div>';
+        box.dataset.signature=signature;box.scrollTop=box.scrollHeight;
+      }
+    }catch(error){box.innerHTML='<div class="notice-box">'+esc(error.message)+'</div>';}
+  }
+  function renderCommunityAssistant(){
+    const box=$('#communityContent');if(!box)return;
+    const bubbles=state.communityAiHistory.map(item=>'<div class="ai-bubble '+(item.role==='user'?'user':'')+'">'+esc(item.content)+'</div>').join('');
+    box.innerHTML='<div class="ai-panel"><div class="ai-chat"><div class="ai-chat-head"><span class="ai-avatar">✦</span><div><b>مساعد عقار الرياض</b><small>اسأل عن العقارات والمنصة والقروبات والسيرفرات</small></div></div><div id="communityAiMessages" class="ai-messages">'+(bubbles||'<div class="ai-bubble">مرحباً! أنا مساعد عقار الرياض. أقدر أساعدك في فهم السوق الافتراضي، العقارات المعروضة، واستخدام الموقع.</div>')+'</div><form id="communityAiForm" class="ai-compose"><textarea id="communityAiInput" name="message" maxlength="1500" rows="2" required placeholder="اكتب سؤالك هنا..."></textarea><button id="communityAiSend" class="btn btn-gold" type="submit">اسأل المساعد</button></form></div><aside class="panel"><div class="panel-title"><h2>أسئلة سريعة</h2><span>اختر سؤالاً</span></div><div class="ai-suggestions"><button class="btn btn-outline btn-small" type="button" data-ai-suggestion="كيف أشتري عقاراً من السوق؟">كيف أشتري عقاراً؟</button><button class="btn btn-outline btn-small" type="button" data-ai-suggestion="كيف أنشئ قروباً أو سيرفراً خاصاً؟">كيف أنشئ قروباً؟</button><button class="btn btn-outline btn-small" type="button" data-ai-suggestion="ما أفضل الأحياء في العقارات المعروضة حالياً؟">قارن الأحياء المعروضة</button><button class="btn btn-outline btn-small" type="button" data-ai-suggestion="كيف أعرض عقاري للبيع؟">كيف أعرض عقاري؟</button></div><p class="help" style="margin-top:14px">الردود آلية وقد تخطئ. المساعد لا ينفّذ عمليات شراء أو يعدّل حسابك، ولا يقدّم استشارات عقارية حقيقية.</p></aside></div>';
+    const messages=$('#communityAiMessages');if(messages)messages.scrollTop=messages.scrollHeight;
+  }
+  async function sendCommunityAI(form){
+    const input=$('#communityAiInput'),button=$('#communityAiSend');
+    const question=String(input?.value||'').trim();if(!question)return;
+    const history=state.communityAiHistory.slice(-8);
+    state.communityAiHistory.push({role:'user',content:question});
+    input.value='';button.disabled=true;button.textContent='يفكر...';
+    renderCommunityAssistant();
+    const messages=$('#communityAiMessages');
+    if(messages){messages.insertAdjacentHTML('beforeend','<div class="ai-bubble" id="communityAiThinking">يكتب الرد الآن...</div>');messages.scrollTop=messages.scrollHeight;}
+    try{
+      const result=await api('/api/ai/ask',{method:'POST',body:JSON.stringify({message:question,history})});
+      state.communityAiHistory.push({role:'assistant',content:result.answer});
+      state.communityAiHistory=state.communityAiHistory.slice(-16);
+      renderCommunityAssistant();
+      if(Number.isFinite(Number(result.remaining)))toast('تم الرد. المتبقي لك تقريباً '+result.remaining+' سؤالاً في الساعة.');
+    }catch(error){
+      state.communityAiHistory.push({role:'assistant',content:error.message||'تعذر الحصول على رد.'});
+      renderCommunityAssistant();
+    }finally{
+      const next=$('#communityAiSend');if(next){next.disabled=false;next.textContent='اسأل المساعد';}
+    }
+  }
+  async function joinCommunityItem(type,id,isPrivate){
+    let inviteCode='';
+    if(isPrivate){inviteCode=window.prompt('هذا '+(type==='groups'?'قروب':'سيرفر')+' خاص. أدخل رمز الدعوة:')||'';if(!inviteCode.trim())return;}
+    try{await api('/api/community/'+type+'/'+id+'/join',{method:'POST',body:JSON.stringify({inviteCode})});toast('تم الانضمام بنجاح.');await refreshCommunityLists();}
+    catch(error){toast(error.message);}
+  }
+  async function leaveCommunityItem(type,id){
+    if(!confirm('مغادرة '+(type==='groups'?'القروب':'السيرفر')+'؟'))return;
+    try{await api('/api/community/'+type+'/'+id+'/leave',{method:'POST',body:'{}'});toast('تمت المغادرة.');await refreshCommunityLists();}
+    catch(error){toast(error.message);}
+  }
+
   async function loadChatContacts(){
     const box=$('#chatContacts');if(!box)return;
     try{
@@ -1607,6 +1774,13 @@
   function setSlide(i){state.slide=Math.max(0,Math.min(slides.length-1,i));const s=slides[state.slide];$('#slideCount').textContent=`الخطوة ${state.slide+1} من ${slides.length}`;$('#slideArt').textContent=s.icon;$('#slideTitle').textContent=s.title;$('#slideText').textContent=s.text;$('#slideProgress').style.width=`${(state.slide+1)/slides.length*100}%`;$$('[data-slide]').forEach(x=>x.classList.toggle('active',Number(x.dataset.slide)===state.slide));}
   function speakSlide(){if(!('speechSynthesis'in window)){toast('المتصفح لا يدعم الشرح الصوتي.');return;}speechSynthesis.cancel();const s=slides[state.slide];const utter=new SpeechSynthesisUtterance(`${s.title}. ${s.text}`);utter.lang='ar-SA';utter.rate=.92;utter.onstart=()=>{$('#playSlide').textContent='■ إيقاف الشرح';state.speech=true;};utter.onend=()=>{state.speech=false;if(state.autoPlay&&state.slide<slides.length-1){setSlide(state.slide+1);setTimeout(speakSlide,350);}else{state.autoPlay=false;$('#playSlide').textContent='▶ تشغيل الفيديو والشرح الصوتي';}};speechSynthesis.speak(utter);}
   document.addEventListener('click',async e=>{
+    const communityTab=e.target.closest('[data-community-tab]');if(communityTab){setCommunityTab(communityTab.dataset.communityTab);return;}
+    const communityOpen=e.target.closest('[data-community-open]');if(communityOpen){await openCommunityRoom(communityOpen.dataset.communityOpen,communityOpen.dataset.communityId,communityOpen.dataset.communityName);return;}
+    const communityJoin=e.target.closest('[data-community-join]');if(communityJoin){await joinCommunityItem(communityJoin.dataset.communityJoin,communityJoin.dataset.communityId,communityJoin.dataset.private==='1');return;}
+    const communityLeave=e.target.closest('[data-community-leave]');if(communityLeave){await leaveCommunityItem(communityLeave.dataset.communityLeave,communityLeave.dataset.communityId);return;}
+    const communityCode=e.target.closest('[data-copy-community-code]');if(communityCode){try{await navigator.clipboard.writeText(communityCode.dataset.copyCommunityCode);toast('تم نسخ رمز الدعوة.');}catch(_){window.prompt('انسخ رمز الدعوة:',communityCode.dataset.copyCommunityCode);}return;}
+    if(e.target.closest('#communityRoomBack')){state.communityActive=null;$('#communityRoomPanel').classList.add('hidden');$('#communityContent').classList.remove('hidden');await refreshCommunityLists();return;}
+    const aiSuggestion=e.target.closest('[data-ai-suggestion]');if(aiSuggestion){const input=$('#communityAiInput');if(input){input.value=aiSuggestion.dataset.aiSuggestion;input.focus();}return;}
     if(e.target.id==='settingTheme'){const light=e.target.checked;document.body.classList.toggle('theme-light',light);saveSetting('aqaar-theme',light?'light':'dark');return;}
     if(e.target.id==='settingSound'){siteSoundEnabled=e.target.checked;try{localStorage.setItem('aqaar-ui-sound',siteSoundEnabled?'on':'off');}catch(_){}syncSoundButton();toast(siteSoundEnabled?'تم تشغيل أصوات الموقع.':'تم كتم أصوات الموقع.');return;}
     if(e.target.id==='settingMusic'){if(e.target.checked!==state.ambientOn)toggleAmbientMusic();try{localStorage.setItem('aqaar-ambient-music',e.target.checked?'on':'off');}catch(_){}return;}
@@ -1767,6 +1941,41 @@
     if(e.target.id==='listingForm'){e.preventDefault();await submitListing(e.target);}
     if(e.target.id==='broadcastForm'){e.preventDefault();try{const d=await api('/api/admin/broadcast',{method:'POST',body:JSON.stringify({title:$('#broadcastTitle').value,message:$('#broadcastMessage').value})});toast(`تم إرسال الرسالة إلى ${d.sent} لاعب.`);e.target.reset();}catch(err){toast(err.message);}}
   });
+
+  document.addEventListener('submit',async e=>{
+    if(e.target.id==='communityGroupForm'){
+      e.preventDefault();const form=e.target,button=form.querySelector('button[type="submit"]');button.disabled=true;
+      try{
+        const data=Object.fromEntries(new FormData(form).entries());
+        const result=await api('/api/community/groups',{method:'POST',body:JSON.stringify(data)});
+        toast('تم إنشاء القروب. رمز الدعوة: '+result.inviteCode);
+        if(data.privacy==='private')window.prompt('احتفظ برمز دعوة القروب وشاركه مع أعضائك:',result.inviteCode);
+        await refreshCommunityLists();
+      }catch(error){toast(error.message);}finally{button.disabled=false;}
+      return;
+    }
+    if(e.target.id==='communityServerForm'){
+      e.preventDefault();const form=e.target,button=form.querySelector('button[type="submit"]');button.disabled=true;
+      try{
+        const data=Object.fromEntries(new FormData(form).entries());data.isPrivate=form.elements.isPrivate.checked;
+        const result=await api('/api/community/servers',{method:'POST',body:JSON.stringify(data)});
+        toast('تم إنشاء السيرفر. '+(data.isPrivate?'رمز الدعوة: '+result.inviteCode:''));
+        if(data.isPrivate)window.prompt('احتفظ برمز دعوة السيرفر وشاركه مع أعضائك:',result.inviteCode);
+        await refreshCommunityLists();
+      }catch(error){toast(error.message);}finally{button.disabled=false;}
+      return;
+    }
+    if(e.target.id==='communityRoomForm'){
+      e.preventDefault();if(!state.communityActive)return;
+      const input=$('#communityRoomInput'),button=$('#communityRoomSend'),message=input.value.trim();if(!message)return;
+      button.disabled=true;
+      try{await api('/api/community/'+state.communityActive.type+'/'+state.communityActive.id+'/messages',{method:'POST',body:JSON.stringify({message})});input.value='';await loadCommunityRoom();}
+      catch(error){toast(error.message);}finally{button.disabled=false;input.focus();}
+      return;
+    }
+    if(e.target.id==='communityAiForm'){e.preventDefault();await sendCommunityAI(e.target);return;}
+  });
+
   let chatSearchTimer=null;
   $('#chatPlayerSearch')?.addEventListener('input',e=>{clearTimeout(chatSearchTimer);const value=e.target.value;chatSearchTimer=setTimeout(()=>searchChatPlayers(value),280);});
   $('#chatContactFilter')?.addEventListener('input',e=>{
@@ -1881,6 +2090,7 @@
   // Refresh published listings so new offers appear without a manual page reload.
   setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();drawRecentViews();if(state.page==='insights')drawInsights();if(state.page==='map')renderRobloxRiyadhMap();}catch(_){}},15000);
   setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
+  setInterval(async()=>{if(state.page==='community'&&state.communityActive)await loadCommunityRoom();},6000);
   setInterval(async()=>{if(state.call)await pollVoiceCall();},1200);
   setInterval(async()=>{if(!state.call&&state.me)await pollIncomingCalls();},3500);
   setInterval(async()=>{if(state.call?.phase==='active'){try{await api(`/api/chat/call/${encodeURIComponent(state.call.id)}/heartbeat`,{method:'POST',body:'{}'});}catch(_){await endVoiceCall(false);}}},25000);
