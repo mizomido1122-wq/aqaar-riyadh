@@ -6,6 +6,7 @@ const ADMIN_PANEL_KEY_SHA256 = 'KjR1onoeSSJmX053EW5a-qONUSnzYV2r_sJL07ixXPQ';
 let chatSchemaReady = false;
 let purchaseSchemaReady = false;
 let recoverySchemaReady = false;
+let profileSchemaReady = false;
 
 function b64url(bytes) {
   let s = '';
@@ -165,6 +166,12 @@ async function ensureChatSchema(env) {
   `).run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_chat_call_signals_poll ON chat_call_signals(call_id, receiver_id, id)').run();
   chatSchemaReady = true;
+}
+
+async function ensureProfileSchema(env) {
+  if (profileSchemaReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_profiles (roblox_id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, bio TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)").run();
+  profileSchemaReady = true;
 }
 
 async function ensurePurchaseSchema(env) {
@@ -391,6 +398,34 @@ async function handleApi(request, env) {
     return json({ user: { ...user, isAdmin: isAdmin(user, env) }, unread: count?.unread || 0 });
   }
 
+  if (path === '/api/profile/me' && method === 'GET') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureProfileSchema(env);
+    const row = await env.DB.prepare('SELECT slug,bio FROM user_profiles WHERE roblox_id=? LIMIT 1').bind(auth.user.roblox_id).first();
+    return json({ profile: { slug: row?.slug || String(auth.user.username).toLowerCase(), bio: row?.bio || '' } });
+  }
+
+  if (path === '/api/profile' && method === 'PUT') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureProfileSchema(env);
+    const body = await readJson(request);
+    const slug = cleanText(body.slug || auth.user.username, 20).toLowerCase();
+    const bio = cleanText(body.bio, 300);
+    if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط التعريف يجب أن يكون من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _.' }, 400);
+    const owner = await env.DB.prepare('SELECT roblox_id FROM users WHERE lower(username)=? AND roblox_id<>? UNION SELECT roblox_id FROM user_profiles WHERE slug=? AND roblox_id<>? LIMIT 1').bind(slug, auth.user.roblox_id, slug, auth.user.roblox_id).first();
+    if (owner) return json({ error: 'رابط التعريف مستخدم. اختر رابطاً آخر.' }, 409);
+    await env.DB.prepare("INSERT INTO user_profiles (roblox_id,slug,bio,updated_at) VALUES (?,?,?,datetime('now')) ON CONFLICT(roblox_id) DO UPDATE SET slug=excluded.slug,bio=excluded.bio,updated_at=datetime('now')").bind(auth.user.roblox_id, slug, bio).run();
+    return json({ ok: true, profile: { slug, bio } });
+  }
+
+  if (path.startsWith('/api/profile/') && method === 'GET') {
+    await ensureProfileSchema(env);
+    let slug = ''; try { slug = decodeURIComponent(path.slice('/api/profile/'.length)).toLowerCase(); } catch (_) {}
+    if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط الملف الشخصي غير صحيح.' }, 400);
+    const profile = await env.DB.prepare("SELECT u.username,u.display_name,u.avatar_url,COALESCE(p.slug,lower(u.username)) AS slug,COALESCE(p.bio,'') AS bio FROM users u LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
+    if (!profile) return json({ error: 'لم نعثر على هذا الملف الشخصي.' }, 404);
+    return json({ profile });
+  }
   if (path === '/api/recovery/start' && method === 'POST') {
     await ensureRecoverySchema(env);
     const body = await readJson(request);
