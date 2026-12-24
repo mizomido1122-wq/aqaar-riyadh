@@ -194,7 +194,8 @@ async function ensureProfileSchema(env) {
   for (const column of [
     "ALTER TABLE user_profiles ADD COLUMN theme TEXT NOT NULL DEFAULT 'emerald'",
     "ALTER TABLE user_profiles ADD COLUMN background TEXT NOT NULL DEFAULT 'aurora'",
-    "ALTER TABLE user_profiles ADD COLUMN music_title TEXT NOT NULL DEFAULT ''"
+    "ALTER TABLE user_profiles ADD COLUMN music_title TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE user_profiles ADD COLUMN music_url TEXT NOT NULL DEFAULT ''"
   ]) {
     try { await env.DB.prepare(column).run(); }
     catch (error) { if (!String(error?.message || error).toLowerCase().includes('duplicate column name')) throw error; }
@@ -617,12 +618,12 @@ async function handleApi(request, env) {
   if (path === '/api/profile/me' && method === 'GET') {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
     await ensureProfileSchema(env);
-    const row = await env.DB.prepare("SELECT slug,bio,theme,background,music_title,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=?) AS has_audio FROM user_profiles WHERE roblox_id=? LIMIT 1").bind(auth.user.roblox_id,auth.user.roblox_id).first();
+    const row = await env.DB.prepare("SELECT slug,bio,theme,background,music_title,music_url,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=?) AS has_audio FROM user_profiles WHERE roblox_id=? LIMIT 1").bind(auth.user.roblox_id,auth.user.roblox_id).first();
     const slug = row?.slug || String(auth.user.username).toLowerCase();
     return json({ profile: {
       slug, bio: row?.bio || '', theme: row?.theme || 'emerald',
       background: row?.background || 'aurora', music_title: row?.music_title || '',
-      audio_url: row?.has_audio ? '/api/profile/audio/'+encodeURIComponent(slug) : ''
+      audio_url: row?.music_url || (row?.has_audio ? '/api/profile/audio/'+encodeURIComponent(slug) : ''), music_url: row?.music_url || ''
     }});
   }
 
@@ -678,22 +679,30 @@ async function handleApi(request, env) {
     const theme = cleanText(body.theme || 'emerald', 20);
     const background = cleanText(body.background || 'aurora', 20);
     const musicTitle = cleanText(body.musicTitle || '', 80);
+    let musicUrl = cleanText(body.musicUrl || '', 1000);
+    if (musicUrl) {
+      try {
+        const parsedMusicUrl = new URL(musicUrl);
+        if (parsedMusicUrl.protocol !== 'https:' || !/\.(mp3|m4a|aac|ogg|wav|webm)$/i.test(parsedMusicUrl.pathname)) throw new Error('bad URL');
+        musicUrl = parsedMusicUrl.toString();
+      } catch (_) { return json({ error: 'رابط الأغنية يجب أن يكون HTTPS مباشراً لملف صوتي MP3 أو M4A أو AAC أو OGG أو WAV أو WEBM.' }, 400); }
+    }
     if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط التعريف يجب أن يكون من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _.' }, 400);
     if (!['emerald','ocean','rose','gold'].includes(theme)) return json({ error: 'اختر لوناً من القوالب المتاحة.' }, 400);
     if (!['aurora','stars','waves','none'].includes(background)) return json({ error: 'اختر خلفية من القوالب المتاحة.' }, 400);
     const owner = await env.DB.prepare('SELECT roblox_id FROM users WHERE lower(username)=? AND roblox_id<>? UNION SELECT roblox_id FROM user_profiles WHERE slug=? AND roblox_id<>? LIMIT 1').bind(slug, auth.user.roblox_id, slug, auth.user.roblox_id).first();
     if (owner) return json({ error: 'رابط التعريف مستخدم. اختر رابطاً آخر.' }, 409);
-    await env.DB.prepare("INSERT INTO user_profiles (roblox_id,slug,bio,theme,background,music_title,updated_at) VALUES (?,?,?,?,?,?,datetime('now')) ON CONFLICT(roblox_id) DO UPDATE SET slug=excluded.slug,bio=excluded.bio,theme=excluded.theme,background=excluded.background,music_title=excluded.music_title,updated_at=datetime('now')").bind(auth.user.roblox_id, slug, bio, theme, background, musicTitle).run();
-    return json({ ok: true, profile: { slug, bio, theme, background, music_title: musicTitle } });
+    await env.DB.prepare("INSERT INTO user_profiles (roblox_id,slug,bio,theme,background,music_title,music_url,updated_at) VALUES (?,?,?,?,?,?,?,datetime('now')) ON CONFLICT(roblox_id) DO UPDATE SET slug=excluded.slug,bio=excluded.bio,theme=excluded.theme,background=excluded.background,music_title=excluded.music_title,music_url=excluded.music_url,updated_at=datetime('now')").bind(auth.user.roblox_id, slug, bio, theme, background, musicTitle, musicUrl).run();
+    return json({ ok: true, profile: { slug, bio, theme, background, music_title: musicTitle, music_url: musicUrl, audio_url: musicUrl } });
   }
 
   if (path.startsWith('/api/profile/') && method === 'GET') {
     await ensureProfileSchema(env);
     let slug = ''; try { slug = decodeURIComponent(path.slice('/api/profile/'.length)).toLowerCase(); } catch (_) {}
     if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط الملف الشخصي غير صحيح.' }, 400);
-    const profile = await env.DB.prepare("SELECT u.username,u.display_name,u.avatar_url,COALESCE(p.slug,lower(u.username)) AS slug,COALESCE(p.bio,'') AS bio,COALESCE(p.theme,'emerald') AS theme,COALESCE(p.background,'aurora') AS background,COALESCE(p.music_title,'') AS music_title,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=u.roblox_id) AS has_audio FROM users u LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
+    const profile = await env.DB.prepare("SELECT u.username,u.display_name,u.avatar_url,COALESCE(p.slug,lower(u.username)) AS slug,COALESCE(p.bio,'') AS bio,COALESCE(p.theme,'emerald') AS theme,COALESCE(p.background,'aurora') AS background,COALESCE(p.music_title,'') AS music_title,COALESCE(p.music_url,'') AS music_url,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=u.roblox_id) AS has_audio FROM users u LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
     if (!profile) return json({ error: 'لم نعثر على هذا الملف الشخصي.' }, 404);
-    profile.audio_url = profile.has_audio ? '/api/profile/audio/'+encodeURIComponent(profile.slug) : '';
+    profile.audio_url = profile.music_url || (profile.has_audio ? '/api/profile/audio/'+encodeURIComponent(profile.slug) : '');
     delete profile.has_audio;
     return json({ profile });
   }
