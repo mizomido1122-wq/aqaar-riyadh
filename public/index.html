@@ -474,12 +474,16 @@
         <div class="setting-row"><div><b>تذكر تفضيلاتي</b><p>حفظ خيارات المظهر والصوت محلياً في المتصفح.</p></div><label class="switch"><input id="settingRemember" type="checkbox" checked><span></span></label></div>
         <div class="setting-row"><div><b>مسح التفضيلات المحلية</b><p>إعادة إعدادات هذا الجهاز إلى الوضع الافتراضي.</p></div><button class="btn btn-outline btn-small" id="resetSettings">إعادة ضبط</button></div>
       </div>
+      <div class="panel settings-panel"><div class="panel-title"><h2>تنبيهات المكالمات خارج التطبيق</h2><span>إشعارات الجهاز</span></div>
+        <p class="help" id="callPushStatus">استقبل إشعارًا عند اتصال لاعب بك، حتى عندما يكون التطبيق في الخلفية.</p>
+        <div class="setting-row"><div><b>إشعارات المكالمات</b><p>تظهر على شاشة القفل ومركز الإشعارات حسب إعدادات جهازك.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold btn-small" id="enableCallPush" type="button">تفعيل الإشعارات</button><button class="btn btn-outline btn-small hidden" id="disableCallPush" type="button">إيقافها</button></div></div>
+      </div>
       <div class="panel settings-panel"><div class="panel-title"><h2>الحساب واللغة</h2><span>إدارة الحساب</span></div>
         <div class="setting-row"><div><b>اللغة</b><p>اللغة المتاحة حالياً في الموقع.</p></div><span class="status">العربية</span></div>
         <div class="setting-row"><div><b>الملف الشخصي</b><p>تعديل رابطك التعريفي والنبذة.</p></div><button class="btn btn-outline btn-small" data-page="account">فتح حسابي</button></div>
         <div class="setting-row"><div><b>تسجيل الخروج</b><p>إنهاء جلسة حسابك على هذا الجهاز.</p></div><button class="btn btn-red btn-small" data-logout>تسجيل الخروج</button></div>
       </div>
-      <p class="help settings-note">ملاحظة: إعدادات الخصوصية والإشعارات هنا لا تغيّر بيانات الخادم أو صلاحيات الحساب. لا تشارك كلمة مرورك مع أي شخص.</p>
+      <p class="help settings-note">ملاحظة: إشعارات المكالمات اختيارية وتعمل بعد منح الإذن على الجهاز. لا تشارك كلمة مرورك مع أي شخص.</p>
     </div>
   </section>
 
@@ -591,6 +595,69 @@
     $('#settingSound').checked=read('aqaar-ui-sound','on')!=='off';
     $('#settingMusic').checked=read('aqaar-ambient-music','off')==='on';
     $('#settingRemember').checked=read('aqaar-remember-settings','on')!=='off';
+    refreshCallPushStatus();
+  }
+  function urlBase64ToUint8Array(value){
+    const raw=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+    const padded=raw+'='.repeat((4-raw.length%4)%4);
+    const binary=atob(padded);
+    return Uint8Array.from(binary,c=>c.charCodeAt(0));
+  }
+  async function refreshCallPushStatus(){
+    const status=$('#callPushStatus'),enable=$('#enableCallPush'),disable=$('#disableCallPush');
+    if(!status||!enable||!disable)return;
+    enable.disabled=false;
+    if(!state.me){status.textContent='سجل الدخول أولاً ثم فعّل إشعارات المكالمات لهذا الجهاز.';enable.disabled=true;disable.classList.add('hidden');return;}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+      status.textContent='هذا المتصفح لا يدعم إشعارات Push للتطبيق.';enable.disabled=true;disable.classList.add('hidden');return;
+    }
+    try{
+      const config=await api('/api/push/config');
+      if(!config.enabled||!config.publicKey){status.textContent='يتبقى إعداد مفتاح الإشعارات في Cloudflare قبل تفعيل هذه الميزة.';enable.disabled=true;disable.classList.add('hidden');return;}
+      const registration=await navigator.serviceWorker.register('/sw.js');
+      const subscription=await registration.pushManager.getSubscription();
+      if(subscription){status.textContent=Notification.permission==='granted'?'إشعارات المكالمات مفعلة على هذا الجهاز.':'يوجد اشتراك محفوظ، لكن إذن الإشعارات يحتاج مراجعة إعدادات الجهاز.';enable.classList.add('hidden');disable.classList.remove('hidden');}
+      else{status.textContent=Notification.permission==='denied'?'الإشعارات محظورة من إعدادات المتصفح. اسمح بها من إعدادات الموقع.':'فعّل الإشعارات لتصلك المكالمات عندما يكون التطبيق بالخلفية.';enable.classList.remove('hidden');disable.classList.add('hidden');}
+    }catch(error){status.textContent='تعذر فحص الإشعارات: '+(error.message||'تحقق من اتصالك.');enable.disabled=true;disable.classList.add('hidden');}
+  }
+  async function enableCallPush(){
+    if(!state.me){toast('سجل الدخول أولاً.');showAuth('login');return;}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){toast('المتصفح لا يدعم إشعارات التطبيق.');return;}
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)){
+      toast('على iPhone ثبّت الموقع على الشاشة الرئيسية أولاً، ثم افتح التطبيق المثبّت.');
+      return;
+    }
+    try{
+      const permissionPromise=Notification.requestPermission();
+      const registration=await navigator.serviceWorker.register('/sw.js');
+      const permission=await permissionPromise;
+      if(permission!=='granted'){toast('لم يتم السماح بإشعارات الجهاز.');await refreshCallPushStatus();return;}
+      const config=await api('/api/push/config');
+      if(!config.enabled||!config.publicKey)throw new Error('إعداد مفتاح الإشعارات في Cloudflare لم يكتمل بعد.');
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription){
+        subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(config.publicKey)});
+      }
+      await api('/api/push/subscribe',{method:'POST',body:JSON.stringify({subscription:subscription.toJSON()})});
+      toast('تم تفعيل إشعارات المكالمات على هذا الجهاز.');
+      await refreshCallPushStatus();
+    }catch(error){toast(error.message||'تعذر تفعيل إشعارات المكالمات.');await refreshCallPushStatus();}
+  }
+  async function disableCallPush(){
+    try{
+      const registration=await navigator.serviceWorker.getRegistration('/');
+      const subscription=await registration?.pushManager.getSubscription();
+      if(subscription){
+        await api('/api/push/unsubscribe',{method:'POST',body:JSON.stringify({endpoint:subscription.endpoint})}).catch(()=>{});
+        await subscription.unsubscribe();
+      }
+      toast('تم إيقاف إشعارات المكالمات على هذا الجهاز.');
+    }catch(error){toast(error.message||'تعذر إيقاف الإشعارات.');}
+    await refreshCallPushStatus();
+  }
+  function dismissCallPushNotification(){
+    if(!('serviceWorker' in navigator))return;
+    navigator.serviceWorker.ready.then(registration=>registration.getNotifications({tag:'aqaar-incoming-call'}).then(items=>items.forEach(item=>item.close()))).catch(()=>{});
   }
   function saveSetting(key,value){
     try{if($('#settingRemember')?.checked===false){localStorage.removeItem(key);return;}localStorage.setItem(key,value);}catch(_){}
@@ -832,6 +899,7 @@
   function stopCallRingtone(){
     if(state.callRingtoneTimer){clearInterval(state.callRingtoneTimer);state.callRingtoneTimer=null;}
     stopCallVibration();
+    dismissCallPushNotification();
   }
   async function enableRemoteCallAudio(){
     const remote=$('#remoteCallAudio');
@@ -1247,6 +1315,8 @@
     if(e.target.id==='settingMusic'){if(e.target.checked!==state.ambientOn)toggleAmbientMusic();try{localStorage.setItem('aqaar-ambient-music',e.target.checked?'on':'off');}catch(_){}return;}
     if(e.target.id==='settingRemember'){try{localStorage.setItem('aqaar-remember-settings',e.target.checked?'on':'off');}catch(_){}toast(e.target.checked?'سيتم حفظ التفضيلات على هذا الجهاز.':'لن يتم حفظ التفضيلات بعد الآن.');return;}
     if(e.target.id==='resetSettings'){if(!confirm('إعادة ضبط إعدادات المظهر والصوت على هذا الجهاز؟'))return;['aqaar-theme','aqaar-ui-sound','aqaar-ambient-music','aqaar-remember-settings'].forEach(k=>{try{localStorage.removeItem(k);}catch(_){}});document.body.classList.remove('theme-light');siteSoundEnabled=true;syncSoundButton();if(state.ambientOn)toggleAmbientMusic();loadSettings();toast('تمت إعادة ضبط الإعدادات.');return;}
+    if(e.target.closest('#enableCallPush')){await enableCallPush();return;}
+    if(e.target.closest('#disableCallPush')){await disableCallPush();return;}
     if(e.target.closest('[data-copy-profile]')){const link=location.origin+'/?profile='+encodeURIComponent(state.profile?.slug||state.me?.username||'');try{await navigator.clipboard.writeText(link);toast('تم نسخ رابط ملفك الشخصي.');}catch(_){window.prompt('انسخ رابط ملفك الشخصي:',link);}return;}
     if(e.target.closest('[data-copy-public-profile]')){const link=$('#publicProfileContent')?.dataset.shareUrl||location.href;try{await navigator.clipboard.writeText(link);toast('تم نسخ رابط الملف الشخصي.');}catch(_){window.prompt('انسخ الرابط:',link);}return;}
     if(e.target.closest('#ambientMusicToggle')){toggleAmbientMusic();return;}
@@ -1502,6 +1572,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();aqaarInstal
 window.addEventListener('appinstalled',()=>{aqaarInstallPrompt=null;aqaarUpdateInstallButtons();});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-install-app]');if(!b)return;if(aqaarInstallPrompt){aqaarInstallPrompt.prompt();await aqaarInstallPrompt.userChoice;aqaarInstallPrompt=null;}else if(/iPhone|iPad|iPod/.test(navigator.userAgent)){alert('لتثبيت عقار الرياض: افتح الموقع في Safari ثم اضغط مشاركة، وبعدها إضافة إلى الشاشة الرئيسية.');}else{alert('إذا لم تظهر نافذة التثبيت، افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');}});
 aqaarUpdateInstallButtons();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
 </script>
 <button id="ambientMusicToggle" type="button" aria-pressed="false">♫ موسيقى هادئة</button>
 </body>
