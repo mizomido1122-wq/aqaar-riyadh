@@ -417,7 +417,7 @@
     <span><span class="brand-name">عقار الرياض</span><span class="brand-sub">سوق العقارات داخل روبلوكس</span></span>
   </a>
   <nav class="navlinks" aria-label="التنقل">
-    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button id="adminNavButton" class="hidden" data-page="admin" tabindex="-1" aria-hidden="true">الإدارة</button>
+    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
   </nav>
   <div class="nav-actions"><span id="walletMini" class="wallet-mini hidden">◈ <b id="miniBalance">0</b> ريال عقار</span><button id="loginBtn" class="btn btn-gold btn-small" data-login>دخول</button><div id="userMini" class="user-mini hidden"><img id="miniAvatar" class="avatar" src="" alt="صورة اللاعب"><span class="user-name" id="miniName"></span></div><button id="bellBtn" class="icon-btn hidden" data-page="notifications" aria-label="الإشعارات">♧</button><button id="soundToggle" class="sound-toggle" type="button" aria-label="كتم أصوات الموقع" aria-pressed="true" title="صوت الموقع يعمل">♫</button><button class="icon-btn mobile-menu" data-page="market">☰</button></div>
 </div></header>
@@ -479,7 +479,7 @@
   <section id="view-admin" class="view"><div class="page-heading"><span class="section-kicker">منطقة محمية</span><h1>لوحة تحكم الإدارة</h1><p>هذه المنطقة محمية برمز الإدارة.</p></div><div id="adminContent"><div class="panel"><b>هذه الصفحة للإدارة فقط.</b><p class="muted">سجل الدخول بحساب المدير المعتمد.</p></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© <span id="yearNow"></span> عقار الرياض. منصة مجتمعية لماب روبلوكس.</span><span>ليست خدمة عقارية حقيقية ولا تمثل Roblox Corporation.</span><span>العملة افتراضية داخل الموقع فقط.</span><span><a href="/privacy.html">الخصوصية</a> · <a href="/terms.html">الشروط</a></span></div></footer>
-<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button><button id="mobileAdminNavButton" class="hidden" data-page="admin" tabindex="-1" aria-hidden="true"><span>⚙</span>الإدارة</button></nav>
+<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button><button type="button" data-install-app><span>↓</span>تثبيت</button></nav>
 <div id="voiceCallOverlay" class="voice-call-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="voiceCallName">
   <div class="voice-call-card">
     <div class="voice-call-pulse"><span>♫</span></div>
@@ -1332,14 +1332,14 @@
   $('#callVolume')?.addEventListener('input',e=>{const audio=$('#remoteCallAudio');if(audio)audio.volume=Number(e.target.value)/100;});
 })();
 </script>
-<button id="installAqaar" type="button" style="position:fixed;bottom:20px;left:20px;z-index:1000;background:#eacb83;color:#10231d;border:0;border-radius:14px;padding:12px 20px;font-weight:bold;box-shadow:0 4px 18px #0005">تثبيت التطبيق</button>
 <script>
-let installEvent;
-const installBtn=document.getElementById('installAqaar');
-if(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) installBtn.hidden=true;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;});
-window.addEventListener('appinstalled',()=>{installEvent=null;installBtn.hidden=true;});
-installBtn.addEventListener('click',async()=>{if(installEvent){await installEvent.prompt();installEvent=null;}else{alert(/iPhone|iPad|iPod/.test(navigator.userAgent)?'افتح الموقع في Safari ثم مشاركة > إضافة إلى الشاشة الرئيسية.':'إذا لم يظهر التثبيت، افتح قائمة المتصفح وابحث عن تثبيت التطبيق. قد لا يدعم متصفحك التثبيت الآن.');}});
+let aqaarInstallPrompt=null;
+const aqaarInstallButtons=()=>document.querySelectorAll('[data-install-app]');
+function aqaarUpdateInstallButtons(){const installed=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;aqaarInstallButtons().forEach(b=>{b.hidden=installed;b.disabled=installed;});}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();aqaarInstallPrompt=e;});
+window.addEventListener('appinstalled',()=>{aqaarInstallPrompt=null;aqaarUpdateInstallButtons();});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-install-app]');if(!b)return;if(aqaarInstallPrompt){aqaarInstallPrompt.prompt();await aqaarInstallPrompt.userChoice;aqaarInstallPrompt=null;}else if(/iPhone|iPad|iPod/.test(navigator.userAgent)){alert('لتثبيت عقار الرياض: افتح الموقع في Safari ثم اضغط مشاركة، وبعدها إضافة إلى الشاشة الرئيسية.');}else{alert('إذا لم تظهر نافذة التثبيت، افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');}});
+aqaarUpdateInstallButtons();
 </script>
 </body>
 </html>
