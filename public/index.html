@@ -636,7 +636,7 @@
 
 
   <section id="view-community" class="view">
-    <div class="page-heading"><span class="section-kicker">مجتمع عقار الرياض</span><h1>القروبات والسيرفرات والمساعد الذكي</h1><p>كوّن مجتمعك، افتح سيرفرًا للدردشة، أو اسأل مساعد عقار الرياض عن السوق والمنصة.</p></div>
+    <div class="page-heading"><span class="section-kicker">مجتمع عقار الرياض</span><h1>القروبات والسيرفرات والمساعد الذكي</h1><p>كوّن مجتمعك، افتح سيرفرًا للدردشة، أو اطلب من مساعد عقار الرياض تنفيذ مهام الموقع.</p></div>
     <div id="communityTabs" class="admin-tabs">
       <button type="button" class="admin-tab active" data-community-tab="groups">القروبات</button>
       <button type="button" class="admin-tab" data-community-tab="servers">السيرفرات</button>
@@ -1218,6 +1218,7 @@
   async function sendCommunityAI(form){
     const input=$('#communityAiInput'),button=$('#communityAiSend');
     const question=String(input?.value||'').trim();if(!question)return;
+    state.communityAiPendingAction=null;
     const history=state.communityAiHistory.slice(-8);
     state.communityAiHistory.push({role:'user',content:question});
     input.value='';button.disabled=true;button.textContent='ينفّذ...';
