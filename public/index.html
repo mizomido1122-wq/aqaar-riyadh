@@ -1488,7 +1488,7 @@
   setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();if(state.page==='insights')drawInsights();}catch(_){}},15000);
   setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
   setInterval(async()=>{if(state.call)await pollVoiceCall();},1200);
-  setInterval(async()=>{if(!state.call&&state.me&&state.page==='chat')await pollIncomingCalls();},3500);
+  setInterval(async()=>{if(!state.call&&state.me)await pollIncomingCalls();},3500);
   setInterval(async()=>{if(state.call?.phase==='active'){try{await api(`/api/chat/call/${encodeURIComponent(state.call.id)}/heartbeat`,{method:'POST',body:'{}'});}catch(_){await endVoiceCall(false);}}},25000);
   setInterval(()=>{if(state.call?.phase==='active'&&state.call.startedAt){const sec=Math.floor((Date.now()-state.call.startedAt)/1000);const el=$('#callDuration');if(el)el.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }},1000);
   $('#callVolume')?.addEventListener('input',e=>{const audio=$('#remoteCallAudio');if(audio)audio.volume=Number(e.target.value)/100;});
