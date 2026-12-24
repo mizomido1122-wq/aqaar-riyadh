@@ -289,7 +289,7 @@ function allowedPushEndpoint(endpoint) {
 }
 async function ensurePushSchema(env) {
   if (pushSchemaReady) return;
-  await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, roblox_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime("now")), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)').run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, roblox_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)").run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(roblox_id)').run();
   pushSchemaReady = true;
 }
@@ -309,7 +309,7 @@ async function sendWebPush(env, subscription, payload) {
     body,
     redirect: 'error'
   });
-  return response.status === 201 || response.status === 202;
+  return response.status;
 }
 async function sendPushToUser(env, userId, payload) {
   try {
@@ -319,9 +319,11 @@ async function sendPushToUser(env, userId, payload) {
     let sent = 0;
     for (const sub of rows.results || []) {
       try {
-        const ok = await sendWebPush(env, sub, payload);
-        if (ok) sent++;
-        else await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(sub.endpoint).run();
+        const status = await sendWebPush(env, sub, payload);
+        if (status === 201 || status === 202) sent++;
+        else if (status === 404 || status === 410) {
+          await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(sub.endpoint).run();
+        }
       } catch (error) {
         const message = String(error?.message || error);
         if (message.includes('404') || message.includes('410')) {
