@@ -889,7 +889,7 @@
     const q=($('#searchInput')?.value||'').trim().toLowerCase(),type=$('#typeFilter')?.value||state.filterType,district=$('#districtFilter')?.value||'';
     const list=state.listings.filter(x=>(!type||x.property_type===type)&&(!district||x.district===district)&&(!q||`${x.title} ${x.district} ${x.description||''}`.toLowerCase().includes(q)));
     drawCards('#marketCards',list,'ما لقينا عقارات مطابقة','جرّب تغيير نوع العقار أو الحي أو كلمة البحث.');
-    $('.chip').forEach(x=>x.classList.toggle('active',x.dataset.chip===type));
+    $$('.chip').forEach(x=>x.classList.toggle('active',x.dataset.chip===type));
     renderCompareToolbar();drawRecentViews();
   }
   const ROBLOX_MAP_W=1000,ROBLOX_MAP_H=620;
@@ -1132,7 +1132,7 @@
   }
 
   function renderCommunityTabs(){
-    $('#communityTabs [data-community-tab]').forEach(button=>button.classList.toggle('active',button.dataset.communityTab===state.communityTab));
+    $$('#communityTabs [data-community-tab]').forEach(button=>button.classList.toggle('active',button.dataset.communityTab===state.communityTab));
   }
   function renderCommunityHome(){
     const box=$('#communityContent');if(!box)return;
@@ -1295,7 +1295,7 @@
       }
       $('#chatMessageInput').disabled=false;$('#chatSendButton').disabled=false;$('#chatRecordVoice').disabled=false;
       const callButton=$('#chatCallButton');if(callButton)callButton.disabled=!!state.call;
-      $$('#chatContacts .chat-contact').forEach(el=>el.classList.toggle('active',el.dataset.chatUser===String(state.chatWith.id)));
+      $$$('#chatContacts .chat-contact').forEach(el=>el.classList.toggle('active',el.dataset.chatUser===String(state.chatWith.id)));
     }catch(e){$('#chatMessages').innerHTML=`<div class="chat-hint">${esc(e.message)}</div>`;}
   }
   async function loadChat(){
@@ -1981,7 +1981,7 @@
   $('#chatPlayerSearch')?.addEventListener('input',e=>{clearTimeout(chatSearchTimer);const value=e.target.value;chatSearchTimer=setTimeout(()=>searchChatPlayers(value),280);});
   $('#chatContactFilter')?.addEventListener('input',e=>{
     const query=e.target.value.trim().toLocaleLowerCase();
-    $('#chatContacts .chat-contact').forEach(button=>{
+    $$('#chatContacts .chat-contact').forEach(button=>{
       const haystack=(button.dataset.chatName+' '+button.dataset.chatUsername+' '+button.textContent).toLocaleLowerCase();
       button.hidden=!!query&&!haystack.includes(query);
     });
