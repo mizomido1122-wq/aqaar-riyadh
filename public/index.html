@@ -1111,13 +1111,18 @@
   async function setupCallPeer(){
     if(!state.call||!state.callLocalStream)throw new Error('الميكروفون غير جاهز.');
     const iceConfig=await api('/api/chat/call/ice-config');
-    const pc=new RTCPeerConnection({iceServers:iceConfig.iceServers||[{urls:'stun:stun.l.google.com:19302'}]});
+    const pc=new RTCPeerConnection({iceServers:iceConfig.iceServers||[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}],iceCandidatePoolSize:8,bundlePolicy:'max-bundle'});
     state.callPc=pc;
     state.call.makingOffer=false;state.call.ignoreOffer=false;state.call.isSettingRemoteAnswerPending=false;
     state.call.polite=String(state.me?.roblox_id||'')>String(state.call.remoteId||'');
     state.callRemoteStream=new MediaStream();
     pc.onicecandidate=event=>{
       if(event.candidate&&state.call){sendCallSignal('ice',event.candidate.toJSON()).catch(()=>{});}
+    };
+    pc.onicecandidateerror=event=>{
+      if(!state.call)return;
+      const detail=event.errorText?' ('+event.errorText+')':'';
+      $('#voiceCallStatus').textContent='نجرب مسار اتصال آخر'+detail+'...';
     };
     pc.ontrack=event=>{
       const remote=$('#remoteCallAudio'),video=$('#remoteCallVideo');
@@ -1139,12 +1144,16 @@
     state.callLocalStream.getTracks().forEach(track=>pc.addTrack(track,state.callLocalStream));
     pc.onconnectionstatechange=()=>{
       if(!state.call)return;
-      if(['failed','disconnected'].includes(pc.connectionState))$('#voiceCallStatus').textContent='الاتصال ضعيف أو انقطع. قد تحتاجان إلى شبكة أخرى أو إعداد TURN.';
-      if(pc.connectionState==='connected')$('#voiceCallStatus').textContent='اتصل الجهازان. جارٍ تشغيل الصوت...';
+      if(pc.connectionState==='failed')$('#voiceCallStatus').textContent='فشل الاتصال بين الجهازين. يلزم خادم TURN أو تجربة شبكة أخرى.';
+      else if(pc.connectionState==='disconnected')$('#voiceCallStatus').textContent='انقطع المسار مؤقتاً. نحاول إعادة الاتصال...';
+      else if(pc.connectionState==='connecting')$('#voiceCallStatus').textContent='جارٍ إنشاء مسار اتصال آمن...';
+      else if(pc.connectionState==='connected')$('#voiceCallStatus').textContent='اتصل الجهازان. جارٍ تشغيل الصوت...';
     };
     pc.oniceconnectionstatechange=()=>{
       if(!state.call)return;
-      if(pc.iceConnectionState==='failed')$('#voiceCallStatus').textContent='تعذر ربط الصوت بين الجهازين. يلزم إعداد TURN في Cloudflare.';
+      if(pc.iceConnectionState==='failed')$('#voiceCallStatus').textContent='لم تنجح محاولات الربط المباشر. أضف TURN في إعدادات Cloudflare ليعمل الاتصال عبر الشبكات المقيدة.';
+      else if(pc.iceConnectionState==='checking')$('#voiceCallStatus').textContent='نبحث عن أفضل مسار صوت بين الجهازين...';
+      else if(pc.iceConnectionState==='disconnected')$('#voiceCallStatus').textContent='الاتصال غير مستقر. نحاول استعادته...';
       else if(pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed')$('#voiceCallStatus').textContent='تم ربط الصوت بين الجهازين.';
     };
   }
@@ -1165,7 +1174,7 @@
       if(state.call)state.call.startedAt=Date.now();
     }catch(e){
       if(state.call){await endVoiceCall(true);}else{if(state.callLocalStream)state.callLocalStream.getTracks().forEach(t=>t.stop());state.callLocalStream=null;}
-      toast(e.message||'تعذر بدء المكالمة. تحقق من إذن الميكروفون.');
+      toast(e.name==='NotAllowedError'||e.name==='PermissionDeniedError'?'اسمح للمتصفح باستخدام الميكروفون ثم حاول الاتصال مجدداً.':e.name==='NotFoundError'?'لم يتم العثور على ميكروفون متصل بالجهاز.':(e.message||'تعذر بدء المكالمة. تحقق من إذن الميكروفون.'));
     }
   }
   async function acceptVoiceCall(){
@@ -1180,7 +1189,7 @@
       setCallOverlay(call.name,'تم قبول المكالمة. جارٍ توصيل الصوت...','active');
       await pollVoiceCall();
       await enableRemoteCallAudio();
-    }catch(e){try{await api(`/api/chat/call/${encodeURIComponent(call.id)}/reject`,{method:'POST',body:'{}'});}catch(_){}clearCallLocal();toast(e.message||'تعذر تشغيل الميكروفون. تحقق من صلاحية الميكروفون.');}
+    }catch(e){try{await api(`/api/chat/call/${encodeURIComponent(call.id)}/reject`,{method:'POST',body:'{}'});}catch(_){}clearCallLocal();toast(e.name==='NotAllowedError'||e.name==='PermissionDeniedError'?'اسمح للمتصفح باستخدام الميكروفون لقبول المكالمة.':e.name==='NotFoundError'?'لم يتم العثور على ميكروفون متصل بالجهاز.':(e.message||'تعذر تشغيل الميكروفون. تحقق من صلاحية الميكروفون.'));}
   }
   async function rejectVoiceCall(){
     if(!state.call)return;
