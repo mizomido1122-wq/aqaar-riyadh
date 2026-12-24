@@ -205,7 +205,7 @@ async function ensureReviewSchema(env) {
       FOREIGN KEY(buyer_id) REFERENCES users(roblox_id) ON DELETE CASCADE
     )
   `).run();
-  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_listing_reviews_listing ON listing_reviews(listing_id,created_at DESC)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_listing_reviews_listing ON listing_reviews(listing_id,updated_at DESC)').run();
   reviewSchemaReady = true;
 }
 
@@ -611,8 +611,11 @@ async function handleApi(request, env) {
   if (path === '/api/favorites' && method === 'GET') {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
     await ensureFavoritesSchema(env);
+    await ensureReviewSchema(env);
     const rows = await env.DB.prepare(
-      `SELECT l.*,u.display_name AS owner_name,u.username AS owner_username,u.avatar_url AS owner_avatar
+      `SELECT l.*,u.display_name AS owner_name,u.username AS owner_username,u.avatar_url AS owner_avatar,
+       (SELECT COUNT(*) FROM listing_reviews r WHERE r.listing_id=l.id) AS review_count,
+       (SELECT COALESCE(ROUND(AVG(r.rating),1),0) FROM listing_reviews r WHERE r.listing_id=l.id) AS average_rating
        FROM user_favorites f JOIN listings l ON l.id=f.listing_id
        LEFT JOIN users u ON u.roblox_id=l.owner_id
        WHERE f.user_id=? AND l.status='available' ORDER BY f.created_at DESC LIMIT 100`
