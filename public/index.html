@@ -418,6 +418,53 @@
 .compare-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#172e24,#102019)}.compare-toolbar>div:last-child{display:flex;gap:8px;flex-wrap:wrap}.compare-toolbar b{display:block;font-size:13px}.compare-toolbar span{display:block;color:var(--muted);font-size:10px;margin-top:4px}.property-tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.property-tools .btn{flex:1;min-width:90px}.recent-section{margin-top:34px;padding-top:20px;border-top:1px solid var(--line)}.compare-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}.compare-table{min-width:520px;width:100%;border-collapse:collapse}.compare-table th,.compare-table td{padding:12px;text-align:right;border-bottom:1px solid var(--line);font-size:12px}.compare-table th{color:var(--gold);white-space:nowrap}.compare-table td:first-child{font-weight:800;color:var(--muted);white-space:nowrap}.compare-remove{border:0;background:transparent;color:var(--red);font:inherit;font-size:10px;cursor:pointer}
     body.theme-light .compare-toolbar{background:#fff}
     @media(max-width:650px){.compare-toolbar{align-items:flex-start;flex-direction:column}.compare-toolbar>div:last-child{width:100%}.compare-toolbar .btn{flex:1}.property-tools .btn{font-size:10px;padding:9px 8px}}
+
+    /* Roblox-inspired Riyadh isometric city map */
+    .roblox-map-hero{padding:20px;margin-bottom:24px;background:linear-gradient(145deg,#122b23,#10231d 64%,#172e25);overflow:hidden}
+    .roblox-map-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:17px}
+    .roblox-map-heading h2{margin:7px 0 4px;font-size:23px;font-family:'Alexandria',sans-serif}
+    .roblox-map-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.9}
+    .map-world-tag{font-size:10px;letter-spacing:1.5px;color:#a6dba0;font-weight:900}
+    .roblox-map-stats{display:flex;gap:9px;flex-shrink:0}
+    .roblox-map-stats>div{min-width:92px;padding:11px 14px;border-radius:14px;background:#ffffff0b;border:1px solid #ffffff13;text-align:center}
+    .roblox-map-stats b{display:block;font-size:21px;color:#f4d58e}.roblox-map-stats span{font-size:10px;color:#b7c9bd}
+    .roblox-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:14px;align-items:stretch}
+    .roblox-map-scene-wrap{min-width:0;overflow:hidden;border-radius:19px;border:1px solid #ffffff20;background:#8fc8e2;position:relative;box-shadow:0 16px 36px #0003}
+    .roblox-map-controls{position:absolute;z-index:2;top:12px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+    .roblox-map-controls>span,.roblox-map-controls>div{pointer-events:auto}
+    .roblox-map-controls>span{background:#122b23e8;color:#e5f4df;padding:8px 12px;border-radius:12px;font-size:11px;font-weight:800;box-shadow:0 4px 14px #0003}
+    .roblox-map-controls>span i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#79e58e;margin-left:6px;box-shadow:0 0 0 4px #79e58e28}
+    .roblox-map-controls>div{display:flex;gap:5px}
+    .roblox-map-controls button{border:1px solid #ffffff38;background:#132c25ed;color:#fff;border-radius:10px;min-width:34px;height:34px;font-weight:900}
+    .roblox-map-controls button:last-child{padding:0 10px;font-size:10px}
+    .roblox-map-canvas{width:100%;height:auto;display:block;touch-action:none;cursor:grab}.roblox-map-canvas:active{cursor:grabbing}
+    .roblox-map-legend{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;padding:11px 14px;background:#142c25;color:#c3d2c7;font-size:10px}
+    .roblox-map-legend span{display:flex;align-items:center;gap:6px}
+    .legend-house{display:inline-block;width:9px;height:9px;border-radius:3px;background:#f2c96e;box-shadow:0 2px 0 #986a32}.legend-road{display:inline-block;width:17px;height:5px;border-radius:8px;background:#7e8b90}
+    .roblox-map-sidebar{padding:16px;border-radius:17px;background:#0d1e18;border:1px solid var(--line);display:flex;flex-direction:column;min-height:100%}
+    .map-side-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+    .map-side-title h3,.roblox-map-list-head h3{margin:4px 0 0;font-size:17px}
+    .map-side-pin{height:34px;width:34px;display:grid;place-items:center;border-radius:11px;background:#f0cf8740;color:#f3d38f;font-size:20px}
+    .roblox-map-districts{display:grid;gap:7px}
+    .roblox-map-district{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:right;border:1px solid #ffffff13;background:#ffffff08;color:#d5e2d9;border-radius:11px;padding:10px 11px;font-size:12px;transition:.18s}
+    .roblox-map-district:hover,.roblox-map-district.active{background:#345b43;border-color:#9acb8b;color:#fff;transform:translateX(-2px)}
+    .roblox-map-district b{font-size:10px;color:#f4d58e;background:#ffffff12;padding:3px 7px;border-radius:7px}
+    .map-side-tip{margin-top:auto;padding:12px 10px 0;color:#8fa79a;font-size:10px;line-height:1.9}
+    .roblox-map-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:23px 0 12px}
+    .roblox-map-listings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+    .roblox-map-listing{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid var(--line);background:#ffffff08;border-radius:14px;cursor:pointer;text-align:right;color:var(--white);transition:.18s}
+    .roblox-map-listing:hover{background:#ffffff12;transform:translateY(-2px)}
+    .roblox-map-listing img{width:66px;height:60px;object-fit:cover;border-radius:10px;background:#274235;flex-shrink:0}
+    .roblox-map-listing-info{min-width:0;flex:1}.roblox-map-listing-info b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .roblox-map-listing-info span{display:block;color:var(--muted);font-size:10px;margin-top:5px}.roblox-map-listing-info strong{display:block;color:var(--gold);font-size:11px;margin-top:5px}
+    body.theme-light .roblox-map-hero{background:linear-gradient(145deg,#fff,#edf6ee)}
+    body.theme-light .roblox-map-sidebar{background:#f2f7f3}
+    body.theme-light .roblox-map-district{background:#fff;color:#294538}
+    body.theme-light .roblox-map-district.active{background:#dceedd}
+    body.theme-light .roblox-map-listing{background:#fff;color:#20372b}
+    @media(max-width:900px){.roblox-map-layout{grid-template-columns:1fr}.roblox-map-sidebar{min-height:0}.roblox-map-districts{grid-template-columns:repeat(2,minmax(0,1fr))}.map-side-tip{margin-top:12px}.roblox-map-listings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:620px){.roblox-map-hero{padding:12px}.roblox-map-heading{align-items:flex-start;flex-direction:column}.roblox-map-heading h2{font-size:19px}.roblox-map-stats{width:100%}.roblox-map-stats>div{flex:1}.roblox-map-listings{grid-template-columns:1fr}.roblox-map-list-head{align-items:flex-start}.roblox-map-list-head .btn{white-space:nowrap;padding:9px}.roblox-map-legend{font-size:9px}.roblox-map-controls{top:7px;right:7px;left:7px}}
+
 </style>
 </head>
 <body>
@@ -427,7 +474,7 @@
     <span><span class="brand-name">عقار الرياض</span><span class="brand-sub">سوق العقارات داخل روبلوكس</span></span>
   </a>
   <nav class="navlinks" aria-label="التنقل">
-    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="favorites">المحفوظات</button><button data-page="insights">مؤشر السوق</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button data-page="settings">الإعدادات</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
+    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="map">خريطة الرياض</button><button data-page="favorites">المحفوظات</button><button data-page="insights">مؤشر السوق</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button data-page="settings">الإعدادات</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
   </nav>
   <div class="nav-actions"><span id="walletMini" class="wallet-mini hidden">◈ <b id="miniBalance">0</b> ريال عقار</span><button id="loginBtn" class="btn btn-gold btn-small" data-login>دخول</button><div id="userMini" class="user-mini hidden"><img id="miniAvatar" class="avatar" src="" alt="صورة اللاعب"><span class="user-name" id="miniName"></span></div><button id="bellBtn" class="icon-btn hidden" data-page="notifications" aria-label="الإشعارات">♧</button><button id="soundToggle" class="sound-toggle" type="button" aria-label="كتم أصوات الموقع" aria-pressed="true" title="صوت الموقع يعمل">♫</button><button class="icon-btn mobile-menu" data-page="market">☰</button></div>
 </div></header>
@@ -439,6 +486,23 @@
   </section>
 
   <section id="view-market" class="view"><div class="page-heading"><span class="section-kicker">السوق العقاري</span><h1>اكتشف عقارك القادم</h1><p>ابحث عن بيتك داخل ماب عقار الرياض.</p></div><div class="searchbar"><div class="field"><label>بحث باسم العقار أو الحي</label><input id="searchInput" placeholder="مثال: فيلا النرجس"></div><div class="field"><label>نوع العقار</label><select id="typeFilter"><option value="">كل الأنواع</option><option>فيلا</option><option>شقة</option><option>أرض</option><option>استراحة</option></select></div><div class="field"><label>الحي</label><select id="districtFilter"><option value="">كل الأحياء</option><option>الياسمين</option><option>النرجس</option><option>الملقا</option><option>حطين</option><option>العليا</option><option>العارض</option><option>قرطبة</option><option>الورود</option></select></div><button id="searchBtn" class="btn btn-gold">بحث ⌕</button></div><div class="chips"><button class="chip active" data-chip="">الكل</button><button class="chip" data-chip="فيلا">فلل</button><button class="chip" data-chip="شقة">شقق</button><button class="chip" data-chip="أرض">أراضي</button><button class="chip" data-chip="استراحة">استراحات</button></div><div id="compareToolbar" class="compare-toolbar hidden"><div><b>مقارنة العقارات</b><span id="compareCount">0 من 3 عقارات</span></div><div><button id="compareNow" type="button" class="btn btn-gold btn-small" disabled>قارن الآن</button><button id="clearCompare" type="button" class="btn btn-outline btn-small">مسح</button></div></div><div id="marketCards" class="cards"></div><section id="recentSection" class="recent-section hidden"><div class="section-head"><div><span class="section-kicker">آخر زياراتك</span><h2 class="section-title">عقارات شاهدتها مؤخرًا</h2><p class="section-desc">سجل محفوظ على هذا الجهاز.</p></div><button id="clearRecent" class="text-link" type="button">مسح السجل</button></div><div id="recentCards" class="cards"></div></section></section>
+
+  <section id="view-map" class="view">
+    <div class="page-heading"><span class="section-kicker">عالم عقار الرياض</span><h1>خريطة الرياض</h1><p>تجوّل بين أحياء الرياض بأسلوب مدينة Roblox، واختر الحي لتشاهد العقارات المعروضة فيه.</p></div>
+    <div class="roblox-map-hero panel">
+      <div class="roblox-map-heading"><div><span class="map-world-tag">CITY EXPLORER · RIYADH</span><h2>مدينة الرياض الافتراضية</h2><p>اسحب الخريطة للتجول، واستخدم الأزرار للتقريب، واضغط على الحي لعرض عقاراته.</p></div><div class="roblox-map-stats"><div><b id="robloxMapTotal">0</b><span>عقار متاح</span></div><div><b id="robloxMapDistrictCount">8</b><span>أحياء على الخريطة</span></div></div></div>
+      <div class="roblox-map-layout">
+        <div class="roblox-map-scene-wrap">
+          <div class="roblox-map-controls"><span><i></i> خريطة تفاعلية</span><div><button type="button" data-map-zoom="out" aria-label="تصغير الخريطة">−</button><button type="button" data-map-zoom="in" aria-label="تكبير الخريطة">+</button><button type="button" data-map-reset>إعادة ضبط</button></div></div>
+          <canvas id="robloxRiyadhMap" class="roblox-map-canvas" width="1000" height="620" role="application" aria-label="خريطة ثلاثية الأبعاد مبسطة لأحياء الرياض، اضغط على الحي لعرض العقارات"></canvas>
+          <div class="roblox-map-legend"><span><i class="legend-house"></i> حي فيه عقارات معروضة</span><span><i class="legend-road"></i> طرق المدينة</span><span>اسحب للتجول · عجلة الفأرة للتقريب</span></div>
+        </div>
+        <aside class="roblox-map-sidebar"><div class="map-side-title"><div><span class="section-kicker">استكشف المدينة</span><h3>اختر الحي</h3></div><span class="map-side-pin">⌖</span></div><div id="robloxMapDistrictButtons" class="roblox-map-districts"></div><div class="map-side-tip">مواقع المباني داخل الحي مرسومة للعرض بأسلوب اللعبة. موقع العقار الفعلي غير محدد بإحداثيات دقيقة.</div></aside>
+      </div>
+      <div class="roblox-map-list-head"><div><span class="section-kicker">السوق داخل الخريطة</span><h3 id="robloxMapListingsTitle">كل عقارات المدينة</h3></div><button type="button" class="btn btn-outline btn-small" data-page="market">فتح السوق الكامل ←</button></div>
+      <div id="robloxMapListings" class="roblox-map-listings"><div class="empty">جارٍ تحميل عقارات المدينة...</div></div>
+    </div>
+  </section>
 
   <section id="view-insights" class="view">
     <div class="page-heading"><span class="section-kicker">مختبر عقار الرياض</span><h1>مؤشر السوق الذكي</h1><p>حلّل أسعار العقارات المعروضة، وقارن الأحياء، واحسب نطاقاً تقديرياً لعقارك من بيانات السوق المتاحة.</p></div>
@@ -565,7 +629,7 @@
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callVibrationTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',compareIds:[],recentViews:[],ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
+  const state = {config:{loginEnabled:false,startingBalance:200000},mapDistrict:'all',mapCamera:{x:0,y:0,zoom:1},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callVibrationTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',compareIds:[],recentViews:[],ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -594,7 +658,7 @@
     state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
-    if(page==='settings') loadSettings(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
+    if(page==='settings') loadSettings(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='map') renderRobloxRiyadhMap(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
   };
   function loadSettings(){
     const read=(key,fallback)=>{try{const v=localStorage.getItem(key);return v===null?fallback:v;}catch(_){return fallback;}};
@@ -778,6 +842,81 @@
     $('.chip').forEach(x=>x.classList.toggle('active',x.dataset.chip===type));
     renderCompareToolbar();drawRecentViews();
   }
+  const ROBLOX_MAP_W=1000,ROBLOX_MAP_H=620;
+  const RIYADH_DISTRICTS=[
+    {name:'العارض',x:1.45,y:1.25,color:'#65c6a2'},
+    {name:'النرجس',x:4.75,y:1.45,color:'#f3c96f'},
+    {name:'الياسمين',x:8.15,y:1.9,color:'#73b9ed'},
+    {name:'الملقا',x:1.75,y:4.25,color:'#e5a5c9'},
+    {name:'حطين',x:5.05,y:4.0,color:'#a9a0f0'},
+    {name:'قرطبة',x:8.25,y:4.5,color:'#ef9b70'},
+    {name:'العليا',x:3.45,y:6.55,color:'#75c8dd'},
+    {name:'الورود',x:6.6,y:6.65,color:'#a9ca70'}
+  ];
+  const robloxMapRuntime={canvas:null,ctx:null,drag:null,hits:[]};
+  const robloxMapProject=(x,y)=>({x:450+(x-y)*48,y:55+(x+y)*27});
+  function robloxMapPoly(ctx,points,fill,stroke=null,lineWidth=1){
+    ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
+    if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}
+  }
+  function robloxMapRoundRect(ctx,x,y,w,h,r,fill,stroke){
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+  }
+  function robloxMapBlock(ctx,x,y,width,depth,height,color){
+    const corners=[robloxMapProject(x-width/2,y-depth/2),robloxMapProject(x+width/2,y-depth/2),robloxMapProject(x+width/2,y+depth/2),robloxMapProject(x-width/2,y+depth/2)];
+    const top=corners.map(p=>({x:p.x,y:p.y-height}));
+    robloxMapPoly(ctx,[top[3],top[2],corners[2],corners[3]],'#356b57');
+    robloxMapPoly(ctx,[top[1],top[2],corners[2],corners[1]],'#477e66');
+    robloxMapPoly(ctx,top,color,'#ffffff38',1);
+    for(let n=0;n<3;n++){const t=.18+n*.29,wx=top[1].x+(top[2].x-top[1].x)*t,wy=top[1].y+(top[2].y-top[1].y)*t;ctx.fillStyle='#d9f0ef';ctx.fillRect(wx-3,wy+height*.43,5,6);ctx.fillRect(wx-3,wy+height*.66,5,6);}
+  }
+  function robloxMapTree(ctx,x,y,scale=1){
+    robloxMapBlock(ctx,x,y,.12*scale,.12*scale,13*scale,'#9a7049');
+    const p=robloxMapProject(x,y);ctx.fillStyle='#32885b';ctx.beginPath();ctx.arc(p.x,p.y-23*scale,10*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#56ad68';ctx.beginPath();ctx.arc(p.x-5*scale,p.y-27*scale,7*scale,0,Math.PI*2);ctx.fill();
+  }
+  function robloxMapDrawScene(ctx){
+    const W=ROBLOX_MAP_W,H=ROBLOX_MAP_H,sky=ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#88c9ec');sky.addColorStop(.65,'#c5e4ee');sky.addColorStop(1,'#e9edcf');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    for(const [cx,cy,r] of [[140,90,25],[770,110,31],[885,205,20],[310,160,18]]){ctx.fillStyle='#ffffffb8';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.arc(cx+r*.8,cy+5,r*.75,0,Math.PI*2);ctx.arc(cx-r*.75,cy+8,r*.65,0,Math.PI*2);ctx.fill();}
+    const corners=[robloxMapProject(0,0),robloxMapProject(10,0),robloxMapProject(10,8),robloxMapProject(0,8)];
+    ctx.save();ctx.shadowColor='#234b4655';ctx.shadowBlur=25;ctx.shadowOffsetY=18;robloxMapPoly(ctx,corners,'#73bd63');ctx.restore();
+    robloxMapPoly(ctx,[corners[1],corners[2],{x:corners[2].x,y:corners[2].y+28},{x:corners[1].x,y:corners[1].y+28}],'#548d53');
+    robloxMapPoly(ctx,[corners[2],corners[3],{x:corners[3].x,y:corners[3].y+28},{x:corners[2].x,y:corners[2].y+28}],'#3d774a');
+    robloxMapPoly(ctx,corners,'#75c96b','#3e9057',3);
+    robloxMapPoly(ctx,[robloxMapProject(.4,2.3),robloxMapProject(1.5,2.3),robloxMapProject(1.5,3.2),robloxMapProject(.4,3.2)],'#5cba74');
+    robloxMapPoly(ctx,[robloxMapProject(7.2,5.5),robloxMapProject(8.2,5.5),robloxMapProject(8.2,6.4),robloxMapProject(7.2,6.4)],'#61bd78');
+    ctx.lineCap='round';ctx.lineJoin='round';
+    for(let x=1;x<=9;x++){const a=robloxMapProject(x,0),b=robloxMapProject(x,8);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#d9ded0';ctx.lineWidth=23;ctx.stroke();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#69777c';ctx.lineWidth=17;ctx.stroke();ctx.beginPath();ctx.setLineDash([10,12]);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#f6d47b';ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);}
+    for(let y=1;y<=7;y++){const a=robloxMapProject(0,y),b=robloxMapProject(10,y);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#d9ded0';ctx.lineWidth=23;ctx.stroke();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#69777c';ctx.lineWidth=17;ctx.stroke();ctx.beginPath();ctx.setLineDash([10,12]);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#f6d47b';ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);}
+    const offsets=[[-.56,-.36,.36,.32,24],[-.08,-.44,.42,.34,36],[.42,-.33,.34,.29,28],[-.52,.18,.37,.32,43],[.04,.25,.4,.33,32],[.5,.2,.34,.31,48],[.0,-.02,.27,.28,58]],palette=['#e8b56f','#e58c74','#79b9d7','#d6dce2','#d2a6de','#82c99a','#f0cf79'];
+    RIYADH_DISTRICTS.forEach((d,idx)=>{robloxMapPoly(ctx,[robloxMapProject(d.x-.9,d.y-.64),robloxMapProject(d.x+.9,d.y-.64),robloxMapProject(d.x+.9,d.y+.64),robloxMapProject(d.x-.9,d.y+.64)],d.color+'33','#ffffff31');offsets.forEach((o,n)=>robloxMapBlock(ctx,d.x+o[0],d.y+o[1],o[2],o[3],o[4],palette[(idx+n)%palette.length]));robloxMapTree(ctx,d.x-.77,d.y+.47,.8);robloxMapTree(ctx,d.x+.77,d.y-.48,.8);});
+    robloxMapBlock(ctx,4.65,6.55,.42,.34,105,'#6cb8ce');robloxMapBlock(ctx,5.05,6.85,.32,.3,68,'#b2d9df');robloxMapBlock(ctx,4.35,6.95,.28,.27,48,'#e4bd7d');
+    const tower=robloxMapProject(4.65,6.55);robloxMapRoundRect(ctx,tower.x-39,tower.y-143,78,23,8,'#173a37e8');ctx.fillStyle='#fff';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText('وسط الرياض',tower.x,tower.y-128);
+    for(const [x,y,c] of [[2.7,2.7,'#e9f0f2'],[7.1,3.15,'#e7b25f'],[5.9,5.4,'#d87968']]){const p=robloxMapProject(x,y);robloxMapRoundRect(ctx,p.x-10,p.y-15,21,11,4,c,'#344d50');robloxMapRoundRect(ctx,p.x-6,p.y-18,12,6,2,'#c9e3ec');}
+  }
+  function robloxMapDistrictCounts(){const rows=state.listings.filter(x=>x.status==='available');const norm=s=>String(s||'').replace(/^حي\s*/,'').trim().replace(/\s+/g,' ');return RIYADH_DISTRICTS.map(d=>({...d,count:rows.filter(x=>norm(x.district)===d.name).length}));}
+  function renderRobloxRiyadhMap(){
+    const canvas=$('#robloxRiyadhMap');if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+    robloxMapRuntime.canvas=canvas;robloxMapRuntime.ctx=ctx;const camera=state.mapCamera;
+    ctx.clearRect(0,0,ROBLOX_MAP_W,ROBLOX_MAP_H);ctx.save();ctx.translate(ROBLOX_MAP_W/2+camera.x,ROBLOX_MAP_H/2+camera.y);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-ROBLOX_MAP_W/2,-ROBLOX_MAP_H/2);
+    robloxMapDrawScene(ctx);robloxMapRuntime.hits=[];const counts=robloxMapDistrictCounts();
+    counts.forEach(d=>{const p=robloxMapProject(d.x,d.y-.88);ctx.save();ctx.shadowColor='#13251d77';ctx.shadowBlur=12;ctx.shadowOffsetY=4;ctx.beginPath();ctx.ellipse(p.x,p.y+30,23,8,0,0,Math.PI*2);ctx.fillStyle='#173a3260';ctx.fill();ctx.restore();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(p.x,p.y+25);ctx.lineTo(p.x,p.y+5);ctx.stroke();ctx.fillStyle=d.color;ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#183629';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText('⌂',p.x,p.y+4);const label=d.name+'  '+d.count;ctx.font='bold 14px Arial';const labelWidth=Math.max(86,ctx.measureText(label).width+25);robloxMapRoundRect(ctx,p.x-labelWidth/2,p.y-43,labelWidth,25,8,state.mapDistrict===d.name?'#173d2e':'#ffffffef',state.mapDistrict===d.name?'#f3d48b':'#315b43');ctx.fillStyle=state.mapDistrict===d.name?'#fff':'#203b2e';ctx.fillText(label,p.x,p.y-26);if(d.count>0){ctx.beginPath();ctx.arc(p.x+labelWidth/2-4,p.y-43,4,0,Math.PI*2);ctx.fillStyle='#f1c76c';ctx.fill();}robloxMapRuntime.hits.push({name:d.name,x:p.x,y:p.y,r:54});});
+    ctx.restore();
+    const available=state.listings.filter(x=>x.status==='available');
+    const visible=available.filter(x=>state.mapDistrict==='all'||String(x.district||'').replace(/^حي\s*/,'').trim()===state.mapDistrict);
+    $('#robloxMapTotal').textContent=available.length.toLocaleString('en-US');$('#robloxMapDistrictCount').textContent=RIYADH_DISTRICTS.length.toLocaleString('en-US');
+    $('#robloxMapDistrictButtons').innerHTML='<button type="button" class="roblox-map-district '+(state.mapDistrict==='all'?'active':'')+'" data-map-district="all"><span>كل أحياء الرياض</span><b>'+available.length+'</b></button>'+counts.map(d=>'<button type="button" class="roblox-map-district '+(state.mapDistrict===d.name?'active':'')+'" data-map-district="'+esc(d.name)+'"><span>'+esc(d.name)+'</span><b>'+d.count+'</b></button>').join('');
+    $('#robloxMapListingsTitle').textContent=state.mapDistrict==='all'?'كل عقارات المدينة':'عقارات حي '+state.mapDistrict;
+    $('#robloxMapListings').innerHTML=visible.length?visible.slice(0,9).map(x=>'<button type="button" class="roblox-map-listing" data-detail="'+Number(x.id)+'"><img src="'+esc(imgUrl(x.photo_key))+'" onerror="this.src=\'/assets/cover.png\'" alt=""><span class="roblox-map-listing-info"><b>'+esc(x.title)+'</b><span>'+esc(x.district)+' · '+esc(x.property_type)+'</span><strong>'+money(x.price)+' ريال عقار</strong></span></button>').join(''):'<div class="empty"><b>لا توجد عقارات في هذا الاختيار</b>جرّب حيًا آخر أو افتح السوق لإضافة عقارات جديدة.</div>';
+    if(!canvas.dataset.bound){canvas.dataset.bound='1';const point=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*ROBLOX_MAP_W/r.width,y:(e.clientY-r.top)*ROBLOX_MAP_H/r.height};};
+      canvas.addEventListener('pointerdown',e=>{const p=point(e);robloxMapRuntime.drag={id:e.pointerId,x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:false};canvas.setPointerCapture(e.pointerId);});
+      canvas.addEventListener('pointermove',e=>{const d=robloxMapRuntime.drag;if(!d||d.id!==e.pointerId)return;const p=point(e),dx=p.x-d.lastX,dy=p.y-d.lastY;if(Math.abs(p.x-d.x)+Math.abs(p.y-d.y)>5)d.moved=true;if(d.moved){state.mapCamera.x=Math.max(-260,Math.min(260,state.mapCamera.x+dx));state.mapCamera.y=Math.max(-210,Math.min(210,state.mapCamera.y+dy));renderRobloxRiyadhMap();}d.lastX=p.x;d.lastY=p.y;});
+      const finish=e=>{const d=robloxMapRuntime.drag;if(!d||d.id!==e.pointerId)return;if(!d.moved){const p=point(e),cam=state.mapCamera,x=ROBLOX_MAP_W/2+(p.x-ROBLOX_MAP_W/2-cam.x)/cam.zoom,y=ROBLOX_MAP_H/2+(p.y-ROBLOX_MAP_H/2-cam.y)/cam.zoom,hit=robloxMapRuntime.hits.find(m=>Math.hypot(m.x-x,m.y-y)<m.r);if(hit){state.mapDistrict=hit.name;renderRobloxRiyadhMap();}}robloxMapRuntime.drag=null;};
+      canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',()=>{robloxMapRuntime.drag=null;});
+      canvas.addEventListener('wheel',e=>{e.preventDefault();state.mapCamera.zoom=Math.max(.72,Math.min(1.7,state.mapCamera.zoom*(e.deltaY<0?1.1:.9)));renderRobloxRiyadhMap();},{passive:false});
+    }
+  }
+
   function drawInsights(){
     const rows=state.listings.filter(x=>x.status==='available'&&Number(x.area)>0&&Number(x.price)>0);
     const perM2=rows.map(x=>Number(x.price)/Number(x.area)).filter(Number.isFinite).sort((a,b)=>a-b);
@@ -1481,6 +1620,9 @@
     if(e.target.closest('[data-copy-profile]')){const link=location.origin+'/?profile='+encodeURIComponent(state.profile?.slug||state.me?.username||'');try{await navigator.clipboard.writeText(link);toast('تم نسخ رابط ملفك الشخصي.');}catch(_){window.prompt('انسخ رابط ملفك الشخصي:',link);}return;}
     if(e.target.closest('[data-copy-public-profile]')){const link=$('#publicProfileContent')?.dataset.shareUrl||location.href;try{await navigator.clipboard.writeText(link);toast('تم نسخ رابط الملف الشخصي.');}catch(_){window.prompt('انسخ الرابط:',link);}return;}
     if(e.target.closest('#ambientMusicToggle')){toggleAmbientMusic();return;}
+    const mapDistrictButton=e.target.closest('[data-map-district]');if(mapDistrictButton){state.mapDistrict=mapDistrictButton.dataset.mapDistrict;renderRobloxRiyadhMap();return;}
+    const mapZoomButton=e.target.closest('[data-map-zoom]');if(mapZoomButton){state.mapCamera.zoom=Math.max(.72,Math.min(1.7,state.mapCamera.zoom*(mapZoomButton.dataset.mapZoom==='in'?1.15:.87)));renderRobloxRiyadhMap();return;}
+    if(e.target.closest('[data-map-reset]')){state.mapCamera={x:0,y:0,zoom:1};state.mapDistrict='all';renderRobloxRiyadhMap();return;}
     const p=e.target.closest('[data-page]');if(p){e.preventDefault();go(p.dataset.page);return;}
     if(e.target.closest('[data-login]')){showAuth('login');return;}
     if(e.target.closest('[data-forgot-password]')){showRecoveryStart();return;}
@@ -1737,7 +1879,7 @@
   // Keep the visible balance and inbox in sync while the player is signed in.
   setInterval(async()=>{if(!state.me)return;try{const me=await api('/api/me');if(me.user){state.me=me.user;syncHeader();}}catch(_){}},30000);
   // Refresh published listings so new offers appear without a manual page reload.
-  setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();drawRecentViews();if(state.page==='insights')drawInsights();}catch(_){}},15000);
+  setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();drawRecentViews();if(state.page==='insights')drawInsights();if(state.page==='map')renderRobloxRiyadhMap();}catch(_){}},15000);
   setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
   setInterval(async()=>{if(state.call)await pollVoiceCall();},1200);
   setInterval(async()=>{if(!state.call&&state.me)await pollIncomingCalls();},3500);
