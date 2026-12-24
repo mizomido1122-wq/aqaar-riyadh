@@ -949,7 +949,7 @@ async function handleApi(request, env) {
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json({ error: 'اختر تقييماً من نجمة إلى خمس نجوم.' }, 400);
     const purchase = await env.DB.prepare('SELECT id FROM transactions WHERE listing_id=? AND buyer_id=? LIMIT 1').bind(listingId,auth.user.roblox_id).first();
     if (!purchase) return json({ error: 'التقييم متاح فقط للاعب الذي اشترى هذا العقار.' }, 403);
-    const listing = await env.DB.prepare('SELECT title,seller_id FROM listings LEFT JOIN transactions ON transactions.listing_id=listings.id WHERE listings.id=? LIMIT 1').bind(listingId).first();
+    const listing = await env.DB.prepare('SELECT listings.title,transactions.seller_id FROM listings LEFT JOIN transactions ON transactions.listing_id=listings.id WHERE listings.id=? LIMIT 1').bind(listingId).first();
     if (!listing) return json({ error: 'العقار غير موجود.' }, 404);
     await env.DB.prepare(`INSERT INTO listing_reviews (listing_id,buyer_id,rating,comment)
       VALUES (?,?,?,?)
@@ -1154,7 +1154,7 @@ async function handleApi(request, env) {
   if (path === '/api/transactions' && method === 'GET') {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
     const rows = await env.DB.prepare(
-      `SELECT t.id,t.amount,t.created_at,l.title,l.district,l.property_type,l.photo_key,t.buyer_id,t.seller_id
+      `SELECT t.id,t.listing_id,t.amount,t.created_at,l.title,l.district,l.property_type,l.photo_key,t.buyer_id,t.seller_id
        FROM transactions t JOIN listings l ON l.id=t.listing_id
        WHERE t.buyer_id=? OR t.seller_id=? ORDER BY t.id DESC LIMIT 50`
     ).bind(auth.user.roblox_id, auth.user.roblox_id).all();
