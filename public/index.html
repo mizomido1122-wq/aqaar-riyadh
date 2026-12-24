@@ -554,7 +554,7 @@
 (() => {
   const $ = (s,root=document) => root.querySelector(s);
   const $$ = (s,root=document) => [...root.querySelectorAll(s)];
-  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
+  const state = {config:{loginEnabled:false,startingBalance:200000},me:null,listings:[],favorites:[],mine:[],notifications:[],transactions:[],page:'home',filterType:'',adminTab:'pending',adminPendingLogin:false,demo:false,slide:0,speech:false,autoPlay:false,chatWith:null,adminKey:'',call:null,callPc:null,callLocalStream:null,callLastSignal:0,callPolling:false,callMuted:false,voiceRecorder:null,voiceChunks:[],voiceStream:null,voiceStartedAt:0,callRingtoneTimer:null,callVibrationTimer:null,callDurationTimer:null,callRemoteStream:null,chatReply:null,profile:null,profileSlug:'',ambientContext:null,ambientNodes:[],ambientTimer:null,ambientOn:false};
   const slides = [
     {icon:'🔐',title:'سجل دخولك بحساب Roblox',text:'اضغط زر تسجيل الدخول. ستنتقل إلى صفحة Roblox الرسمية للموافقة على مشاركة اسم المستخدم وصورة الحساب ومعرّفك فقط. لن يطلب منك الموقع كلمة مرور Roblox.'},
     {icon:'🏡',title:'أضف عقارك وصورته',text:'من صفحة أضف عقارك، اكتب اسم البيت ونوعه والحي والسعر والمساحة وعدد الغرف، ثم ارفع صورة واضحة لشكل البيت. اضغط نشر العقار وسيظهر مباشرة في السوق ليشاهده اللاعبون.'},
@@ -791,7 +791,21 @@
     await loadChatContacts();
     $('#chatMessageInput').focus();
   }
+  function startCallVibration(){
+    if(state.callVibrationTimer||!('vibrate' in navigator))return;
+    const vibratePulse=()=>{
+      if(!state.call||!['incoming','ringing'].includes(state.call.phase)){stopCallVibration();return;}
+      try{navigator.vibrate([420,180,420,720]);}catch(_){}
+    };
+    vibratePulse();
+    state.callVibrationTimer=window.setInterval(vibratePulse,1900);
+  }
+  function stopCallVibration(){
+    if(state.callVibrationTimer){clearInterval(state.callVibrationTimer);state.callVibrationTimer=null;}
+    try{if('vibrate' in navigator)navigator.vibrate(0);}catch(_){}
+  }
   function playCallRingtone(){
+    startCallVibration();
     if(!siteSoundEnabled||state.callRingtoneTimer)return;
     const ringOnce=()=>{
       if(!state.call||!['incoming','ringing'].includes(state.call.phase))return;
@@ -817,6 +831,7 @@
   }
   function stopCallRingtone(){
     if(state.callRingtoneTimer){clearInterval(state.callRingtoneTimer);state.callRingtoneTimer=null;}
+    stopCallVibration();
   }
   async function enableRemoteCallAudio(){
     const remote=$('#remoteCallAudio');
