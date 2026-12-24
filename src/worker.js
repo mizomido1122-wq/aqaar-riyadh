@@ -1,6 +1,7 @@
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
+const MAX_PROFILE_AUDIO_BYTES = 1800000;
 // SHA-256 digest of the high-entropy admin key. The raw key is never stored in source.
 const ADMIN_PANEL_KEY_SHA256 = 'KjR1onoeSSJmX053EW5a-qONUSnzYV2r_sJL07ixXPQ';
 let chatSchemaReady = false;
@@ -189,7 +190,16 @@ async function ensureFavoritesSchema(env) {
 
 async function ensureProfileSchema(env) {
   if (profileSchemaReady) return;
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_profiles (roblox_id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, bio TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_profiles (roblox_id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, bio TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL DEFAULT 'emerald', background TEXT NOT NULL DEFAULT 'aurora', music_title TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)").run();
+  for (const column of [
+    "ALTER TABLE user_profiles ADD COLUMN theme TEXT NOT NULL DEFAULT 'emerald'",
+    "ALTER TABLE user_profiles ADD COLUMN background TEXT NOT NULL DEFAULT 'aurora'",
+    "ALTER TABLE user_profiles ADD COLUMN music_title TEXT NOT NULL DEFAULT ''"
+  ]) {
+    try { await env.DB.prepare(column).run(); }
+    catch (error) { if (!String(error?.message || error).toLowerCase().includes('duplicate column name')) throw error; }
+  }
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_audio (roblox_id TEXT PRIMARY KEY, content_type TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', audio_data BLOB NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)").run();
   profileSchemaReady = true;
 }
 
@@ -607,8 +617,55 @@ async function handleApi(request, env) {
   if (path === '/api/profile/me' && method === 'GET') {
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
     await ensureProfileSchema(env);
-    const row = await env.DB.prepare('SELECT slug,bio FROM user_profiles WHERE roblox_id=? LIMIT 1').bind(auth.user.roblox_id).first();
-    return json({ profile: { slug: row?.slug || String(auth.user.username).toLowerCase(), bio: row?.bio || '' } });
+    const row = await env.DB.prepare("SELECT slug,bio,theme,background,music_title,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=?) AS has_audio FROM user_profiles WHERE roblox_id=? LIMIT 1").bind(auth.user.roblox_id,auth.user.roblox_id).first();
+    const slug = row?.slug || String(auth.user.username).toLowerCase();
+    return json({ profile: {
+      slug, bio: row?.bio || '', theme: row?.theme || 'emerald',
+      background: row?.background || 'aurora', music_title: row?.music_title || '',
+      audio_url: row?.has_audio ? '/api/profile/audio/'+encodeURIComponent(slug) : ''
+    }});
+  }
+
+  if (path === '/api/profile/audio' && (method === 'POST' || method === 'DELETE')) {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureProfileSchema(env);
+    if (method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM profile_audio WHERE roblox_id=?').bind(auth.user.roblox_id).run();
+      return json({ ok: true, audio_url: '' });
+    }
+    const length = Number(request.headers.get('Content-Length') || 0);
+    if (length > MAX_PROFILE_AUDIO_BYTES + 20000) return json({ error: 'حجم الملف أكبر من الحد المسموح.' }, 413);
+    let form;
+    try { form = await request.formData(); } catch (_) { return json({ error: 'تعذر قراءة ملف الصوت.' }, 400); }
+    const file = form.get('audio');
+    if (!file || typeof file.arrayBuffer !== 'function') return json({ error: 'اختر ملفاً صوتياً أولاً.' }, 400);
+    if (file.size < 1 || file.size > MAX_PROFILE_AUDIO_BYTES) return json({ error: 'حجم الأغنية يجب ألا يتجاوز 1.8 ميجابايت.' }, 413);
+    const allowedTypes = new Set(['audio/mpeg','audio/mp4','audio/aac','audio/ogg','audio/wav','audio/x-wav','audio/webm']);
+    const contentType = String(file.type || '').toLowerCase();
+    if (!allowedTypes.has(contentType)) return json({ error: 'الصيغ المدعومة: MP3 وM4A وAAC وOGG وWAV وWEBM.' }, 415);
+    if (form.get('rights') !== 'yes') return json({ error: 'أكد أنك تملك حقوق الأغنية أو إذناً باستخدامها.' }, 400);
+    const title = cleanText(form.get('title') || file.name || 'مقطوعة موسيقية', 80);
+    const audioBytes = new Uint8Array(await file.arrayBuffer());
+    await env.DB.prepare("INSERT INTO profile_audio (roblox_id,content_type,title,audio_data,updated_at) VALUES (?,?,?,?,datetime('now')) ON CONFLICT(roblox_id) DO UPDATE SET content_type=excluded.content_type,title=excluded.title,audio_data=excluded.audio_data,updated_at=datetime('now')")
+      .bind(auth.user.roblox_id, contentType === 'audio/x-wav' ? 'audio/wav' : contentType, title, audioBytes).run();
+    return json({ ok: true, title, audio_url: '/api/profile/audio/'+encodeURIComponent(String(auth.user.username).toLowerCase()) });
+  }
+
+  if (path.startsWith('/api/profile/audio/') && method === 'GET') {
+    await ensureProfileSchema(env);
+    let slug = ''; try { slug = decodeURIComponent(path.slice('/api/profile/audio/'.length)).toLowerCase(); } catch (_) {}
+    if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط الأغنية غير صحيح.' }, 400);
+    const audio = await env.DB.prepare("SELECT a.content_type,a.audio_data FROM profile_audio a JOIN users u ON u.roblox_id=a.roblox_id LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
+    if (!audio) return json({ error: 'لا توجد أغنية لهذا الملف الشخصي.' }, 404);
+    return new Response(audio.audio_data, {
+      headers: {
+        'Content-Type': audio.content_type,
+        'Content-Length': String(audio.audio_data?.byteLength || audio.audio_data?.length || 0),
+        'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': 'inline'
+      }
+    });
   }
 
   if (path === '/api/profile' && method === 'PUT') {
@@ -617,19 +674,26 @@ async function handleApi(request, env) {
     const body = await readJson(request);
     const slug = cleanText(body.slug || auth.user.username, 20).toLowerCase();
     const bio = cleanText(body.bio, 300);
+    const theme = cleanText(body.theme || 'emerald', 20);
+    const background = cleanText(body.background || 'aurora', 20);
+    const musicTitle = cleanText(body.musicTitle || '', 80);
     if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط التعريف يجب أن يكون من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _.' }, 400);
+    if (!['emerald','ocean','rose','gold'].includes(theme)) return json({ error: 'اختر لوناً من القوالب المتاحة.' }, 400);
+    if (!['aurora','stars','waves','none'].includes(background)) return json({ error: 'اختر خلفية من القوالب المتاحة.' }, 400);
     const owner = await env.DB.prepare('SELECT roblox_id FROM users WHERE lower(username)=? AND roblox_id<>? UNION SELECT roblox_id FROM user_profiles WHERE slug=? AND roblox_id<>? LIMIT 1').bind(slug, auth.user.roblox_id, slug, auth.user.roblox_id).first();
     if (owner) return json({ error: 'رابط التعريف مستخدم. اختر رابطاً آخر.' }, 409);
-    await env.DB.prepare("INSERT INTO user_profiles (roblox_id,slug,bio,updated_at) VALUES (?,?,?,datetime('now')) ON CONFLICT(roblox_id) DO UPDATE SET slug=excluded.slug,bio=excluded.bio,updated_at=datetime('now')").bind(auth.user.roblox_id, slug, bio).run();
-    return json({ ok: true, profile: { slug, bio } });
+    await env.DB.prepare("INSERT INTO user_profiles (roblox_id,slug,bio,theme,background,music_title,updated_at) VALUES (?,?,?,?,?,?,datetime('now')) ON CONFLICT(roblox_id) DO UPDATE SET slug=excluded.slug,bio=excluded.bio,theme=excluded.theme,background=excluded.background,music_title=excluded.music_title,updated_at=datetime('now')").bind(auth.user.roblox_id, slug, bio, theme, background, musicTitle).run();
+    return json({ ok: true, profile: { slug, bio, theme, background, music_title: musicTitle } });
   }
 
   if (path.startsWith('/api/profile/') && method === 'GET') {
     await ensureProfileSchema(env);
     let slug = ''; try { slug = decodeURIComponent(path.slice('/api/profile/'.length)).toLowerCase(); } catch (_) {}
     if (!/^[a-z0-9_]{3,20}$/.test(slug)) return json({ error: 'رابط الملف الشخصي غير صحيح.' }, 400);
-    const profile = await env.DB.prepare("SELECT u.username,u.display_name,u.avatar_url,COALESCE(p.slug,lower(u.username)) AS slug,COALESCE(p.bio,'') AS bio FROM users u LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
+    const profile = await env.DB.prepare("SELECT u.username,u.display_name,u.avatar_url,COALESCE(p.slug,lower(u.username)) AS slug,COALESCE(p.bio,'') AS bio,COALESCE(p.theme,'emerald') AS theme,COALESCE(p.background,'aurora') AS background,COALESCE(p.music_title,'') AS music_title,EXISTS(SELECT 1 FROM profile_audio a WHERE a.roblox_id=u.roblox_id) AS has_audio FROM users u LEFT JOIN user_profiles p ON p.roblox_id=u.roblox_id WHERE lower(COALESCE(p.slug,u.username))=? LIMIT 1").bind(slug).first();
     if (!profile) return json({ error: 'لم نعثر على هذا الملف الشخصي.' }, 404);
+    profile.audio_url = profile.has_audio ? '/api/profile/audio/'+encodeURIComponent(profile.slug) : '';
+    delete profile.has_audio;
     return json({ profile });
   }
   if (path === '/api/recovery/start' && method === 'POST') {
