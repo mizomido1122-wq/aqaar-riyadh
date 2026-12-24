@@ -8,6 +8,8 @@ let purchaseSchemaReady = false;
 let recoverySchemaReady = false;
 let profileSchemaReady = false;
 let favoritesSchemaReady = false;
+let pushSchemaReady = false;
+const VAPID_PUBLIC_KEY = 'BGKg5ztm6Yka3J6GdnQArOZnLDJM-Ug4AwORuUubJgfeOppnkAPm1ME5Mx-F9qS5YA2hf3ojUJG20dFtDIub6i8';
 
 function b64url(bytes) {
   let s = '';
@@ -207,6 +209,130 @@ async function requireUser(request, env) {
   if (!user) return { error: json({ error: 'يلزم تسجيل الدخول بحساب Roblox أولاً.' }, 401) };
   return { user };
 }
+
+function bytesFromB64url(value) {
+  const raw = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = raw + '='.repeat((4 - raw.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, ch => ch.charCodeAt(0));
+}
+function joinBytes(...parts) {
+  const length = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(length);
+  let offset = 0;
+  for (const part of parts) { out.set(part, offset); offset += part.length; }
+  return out;
+}
+async function hmacSha256(keyBytes, data) {
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, data));
+}
+async function hkdfExpand(prk, info, length) {
+  let previous = new Uint8Array(0);
+  const chunks = [];
+  let total = 0;
+  for (let counter = 1; total < length; counter++) {
+    previous = await hmacSha256(prk, joinBytes(previous, info, new Uint8Array([counter])));
+    chunks.push(previous);
+    total += previous.length;
+  }
+  return joinBytes(...chunks).slice(0, length);
+}
+async function encryptWebPush(payload, p256dh, authSecret) {
+  const uaPublic = bytesFromB64url(p256dh);
+  const auth = bytesFromB64url(authSecret);
+  if (uaPublic.length !== 65 || auth.length !== 16) throw new Error('INVALID_PUSH_KEYS');
+  const receiverKey = await crypto.subtle.importKey('raw', uaPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const sender = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const senderPublic = new Uint8Array(await crypto.subtle.exportKey('raw', sender.publicKey));
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: receiverKey }, sender.privateKey, 256));
+  const authPrk = await hmacSha256(auth, sharedSecret);
+  const info = joinBytes(new TextEncoder().encode('WebPush: info\0'), uaPublic, senderPublic);
+  const ikm = await hkdfExpand(authPrk, info, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmacSha256(salt, ikm);
+  const cek = await hkdfExpand(prk, new TextEncoder().encode('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdfExpand(prk, new TextEncoder().encode('Content-Encoding: nonce\0'), 12);
+  const aesKey = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
+  const message = joinBytes(new TextEncoder().encode(JSON.stringify(payload)), new Uint8Array([2]));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, tagLength: 128 }, aesKey, message));
+  return joinBytes(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([senderPublic.length]), senderPublic, ciphertext);
+}
+async function createVapidToken(endpoint, env) {
+  const publicBytes = bytesFromB64url(VAPID_PUBLIC_KEY);
+  if (publicBytes.length !== 65) throw new Error('INVALID_VAPID_PUBLIC_KEY');
+  const x = b64url(publicBytes.slice(1, 33));
+  const y = b64url(publicBytes.slice(33, 65));
+  const d = String(env.VAPID_PRIVATE_KEY || '').trim();
+  if (!d) throw new Error('VAPID_PRIVATE_KEY_MISSING');
+  const privateKey = await crypto.subtle.importKey('jwk', {
+    kty: 'EC', crv: 'P-256', x, y, d, ext: true, key_ops: ['sign']
+  }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const audience = new URL(endpoint).origin;
+  const encodeJson = value => b64url(new TextEncoder().encode(JSON.stringify(value)));
+  const unsigned = encodeJson({ typ: 'JWT', alg: 'ES256' }) + '.' +
+    encodeJson({ aud: audience, exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60, sub: 'https://aqaar-riyadh1.aqaar-riyadh.workers.dev' });
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, new TextEncoder().encode(unsigned)));
+  return unsigned + '.' + b64url(signature);
+}
+function allowedPushEndpoint(endpoint) {
+  try {
+    const url = new URL(endpoint);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' && (
+      host === 'fcm.googleapis.com' ||
+      host === 'web.push.apple.com' || host.endsWith('.push.apple.com') ||
+      host.endsWith('.push.services.mozilla.com') ||
+      host.endsWith('.notify.windows.com')
+    );
+  } catch (_) { return false; }
+}
+async function ensurePushSchema(env) {
+  if (pushSchemaReady) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, roblox_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime("now")), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(roblox_id)').run();
+  pushSchemaReady = true;
+}
+async function sendWebPush(env, subscription, payload) {
+  if (!env.VAPID_PRIVATE_KEY || !allowedPushEndpoint(subscription.endpoint)) return false;
+  const body = await encryptWebPush(payload, subscription.p256dh, subscription.auth);
+  const token = await createVapidToken(subscription.endpoint, env);
+  const response = await fetch(subscription.endpoint, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'vapid t=' + token + ', k=' + VAPID_PUBLIC_KEY,
+      'Content-Type': 'application/octet-stream',
+      'Content-Encoding': 'aes128gcm',
+      'TTL': '60',
+      'Urgency': 'high'
+    },
+    body,
+    redirect: 'error'
+  });
+  return response.status === 201 || response.status === 202;
+}
+async function sendPushToUser(env, userId, payload) {
+  try {
+    if (!env.VAPID_PRIVATE_KEY) return 0;
+    await ensurePushSchema(env);
+    const rows = await env.DB.prepare('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE roblox_id=?').bind(String(userId)).all();
+    let sent = 0;
+    for (const sub of rows.results || []) {
+      try {
+        const ok = await sendWebPush(env, sub, payload);
+        if (ok) sent++;
+        else await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(sub.endpoint).run();
+      } catch (error) {
+        const message = String(error?.message || error);
+        if (message.includes('404') || message.includes('410')) {
+          await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(sub.endpoint).run();
+        }
+      }
+    }
+    return sent;
+  } catch (_) { return 0; }
+}
+
 async function requireAdmin(request, env) {
   const auth = await requireUser(request, env);
   if (auth.error) return auth;
@@ -403,6 +529,39 @@ async function handleApi(request, env) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
   if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(request)) return json({ error: 'طلب غير مسموح.' }, 403);
+
+  if (path === '/api/push/config' && method === 'GET') {
+    return json({ enabled: !!env.VAPID_PRIVATE_KEY, publicKey: env.VAPID_PRIVATE_KEY ? VAPID_PUBLIC_KEY : '' });
+  }
+
+  if (path === '/api/push/subscribe' && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    if (!env.VAPID_PRIVATE_KEY) return json({ error: 'خدمة إشعارات المكالمات لم تكتمل إعداداتها على الخادم بعد.' }, 503);
+    const body = await readJson(request);
+    const sub = body.subscription || body;
+    const endpoint = cleanText(sub.endpoint || '', 2048);
+    const p256dh = cleanText(sub.keys?.p256dh || '', 200);
+    const authKey = cleanText(sub.keys?.auth || '', 100);
+    if (!allowedPushEndpoint(endpoint) || !p256dh || !authKey) return json({ error: 'بيانات اشتراك الإشعارات غير صالحة.' }, 400);
+    try {
+      if (bytesFromB64url(p256dh).length !== 65 || bytesFromB64url(authKey).length !== 16) throw new Error('bad keys');
+    } catch (_) { return json({ error: 'مفاتيح إشعارات الجهاز غير صالحة.' }, 400); }
+    await ensurePushSchema(env);
+    await env.DB.prepare('INSERT INTO push_subscriptions (roblox_id,endpoint,p256dh,auth) VALUES (?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET roblox_id=excluded.roblox_id,p256dh=excluded.p256dh,auth=excluded.auth')
+      .bind(String(auth.user.roblox_id), endpoint, p256dh, authKey).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/api/push/unsubscribe' && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    const body = await readJson(request);
+    const endpoint = cleanText(body.endpoint || '', 2048);
+    if (!endpoint) return json({ error: 'عنوان الاشتراك غير صالح.' }, 400);
+    await ensurePushSchema(env);
+    await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND roblox_id=?')
+      .bind(endpoint, String(auth.user.roblox_id)).run();
+    return json({ ok: true });
+  }
 
   if (path === '/api/config' && method === 'GET') {
     return json({ loginEnabled: true, loginMode: 'local', startingBalance: Number(env.STARTING_BALANCE || 200000) });
@@ -1020,6 +1179,13 @@ async function handleApi(request, env) {
         env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
           .bind(receiverId,'call','مكالمة صوتية واردة',`يتصل بك ${auth.user.display_name || auth.user.username}.`)
       ]);
+      await sendPushToUser(env, receiverId, {
+        type: 'incoming-call',
+        title: 'مكالمة واردة | عقار الرياض',
+        body: 'يتصل بك ' + (auth.user.display_name || auth.user.username),
+        callId,
+        url: '/?incomingCall=1'
+      });
       return json({ ok:true,callId,expiresAt:now+55 });
     }
 
