@@ -645,6 +645,7 @@ async function handleApi(request, env) {
     if (!allowedTypes.has(contentType)) return json({ error: 'الصيغ المدعومة: MP3 وM4A وAAC وOGG وWAV وWEBM.' }, 415);
     if (form.get('rights') !== 'yes') return json({ error: 'أكد أنك تملك حقوق الأغنية أو إذناً باستخدامها.' }, 400);
     const title = cleanText(form.get('title') || file.name || 'مقطوعة موسيقية', 80);
+    await env.DB.prepare("INSERT OR IGNORE INTO user_profiles (roblox_id,slug,bio) VALUES (?,?, '')").bind(auth.user.roblox_id, String(auth.user.username).toLowerCase()).run();
     const audioBytes = new Uint8Array(await file.arrayBuffer());
     await env.DB.prepare("INSERT INTO profile_audio (roblox_id,content_type,title,audio_data,updated_at) VALUES (?,?,?,?,datetime('now')) ON CONFLICT(roblox_id) DO UPDATE SET content_type=excluded.content_type,title=excluded.title,audio_data=excluded.audio_data,updated_at=datetime('now')")
       .bind(auth.user.roblox_id, contentType === 'audio/x-wav' ? 'audio/wav' : contentType, title, audioBytes).run();
