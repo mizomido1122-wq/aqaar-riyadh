@@ -419,7 +419,7 @@
     <span><span class="brand-name">عقار الرياض</span><span class="brand-sub">سوق العقارات داخل روبلوكس</span></span>
   </a>
   <nav class="navlinks" aria-label="التنقل">
-    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
+    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="insights">مؤشر السوق</button><button data-page="chat">الشات</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
   </nav>
   <div class="nav-actions"><span id="walletMini" class="wallet-mini hidden">◈ <b id="miniBalance">0</b> ريال عقار</span><button id="loginBtn" class="btn btn-gold btn-small" data-login>دخول</button><div id="userMini" class="user-mini hidden"><img id="miniAvatar" class="avatar" src="" alt="صورة اللاعب"><span class="user-name" id="miniName"></span></div><button id="bellBtn" class="icon-btn hidden" data-page="notifications" aria-label="الإشعارات">♧</button><button id="soundToggle" class="sound-toggle" type="button" aria-label="كتم أصوات الموقع" aria-pressed="true" title="صوت الموقع يعمل">♫</button><button class="icon-btn mobile-menu" data-page="market">☰</button></div>
 </div></header>
@@ -431,6 +431,26 @@
   </section>
 
   <section id="view-market" class="view"><div class="page-heading"><span class="section-kicker">السوق العقاري</span><h1>اكتشف عقارك القادم</h1><p>ابحث عن بيتك داخل ماب عقار الرياض.</p></div><div class="searchbar"><div class="field"><label>بحث باسم العقار أو الحي</label><input id="searchInput" placeholder="مثال: فيلا النرجس"></div><div class="field"><label>نوع العقار</label><select id="typeFilter"><option value="">كل الأنواع</option><option>فيلا</option><option>شقة</option><option>أرض</option><option>استراحة</option></select></div><div class="field"><label>الحي</label><select id="districtFilter"><option value="">كل الأحياء</option><option>الياسمين</option><option>النرجس</option><option>الملقا</option><option>حطين</option><option>العليا</option><option>العارض</option><option>قرطبة</option><option>الورود</option></select></div><button id="searchBtn" class="btn btn-gold">بحث ⌕</button></div><div class="chips"><button class="chip active" data-chip="">الكل</button><button class="chip" data-chip="فيلا">فلل</button><button class="chip" data-chip="شقة">شقق</button><button class="chip" data-chip="أرض">أراضي</button><button class="chip" data-chip="استراحة">استراحات</button></div><div id="marketCards" class="cards"></div></section>
+
+  <section id="view-insights" class="view">
+    <div class="page-heading"><span class="section-kicker">مختبر عقار الرياض</span><h1>مؤشر السوق الذكي</h1><p>حلّل أسعار العقارات المعروضة، وقارن الأحياء، واحسب نطاقاً تقديرياً لعقارك من بيانات السوق المتاحة.</p></div>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-title"><h2>حاسبة القيمة التقديرية</h2><span>تقدير داخلي وليس تقييماً رسمياً</span></div>
+      <div class="form-grid">
+        <div class="field"><label for="insightDistrict">الحي</label><select id="insightDistrict"><option value="">كل الأحياء</option><option>الياسمين</option><option>النرجس</option><option>الملقا</option><option>حطين</option><option>العليا</option><option>العارض</option><option>قرطبة</option><option>الورود</option></select></div>
+        <div class="field"><label for="insightType">نوع العقار</label><select id="insightType"><option value="">كل الأنواع</option><option>فيلا</option><option>شقة</option><option>أرض</option><option>استراحة</option></select></div>
+        <div class="field"><label for="insightArea">المساحة بالمتر المربع</label><input id="insightArea" type="number" min="1" max="100000" value="300" inputmode="numeric"></div>
+        <div class="field" style="justify-content:end"><button id="estimatePriceBtn" class="btn btn-gold" type="button">احسب القيمة التقديرية</button></div>
+      </div>
+      <div id="estimateResult" class="notice-box" style="margin-top:14px">أدخل الحي والنوع والمساحة لاحتساب تقدير مبني على العقارات المتاحة.</div>
+    </div>
+    <div id="marketInsightStats" class="stat-grid" style="margin-bottom:16px"></div>
+    <div class="panel">
+      <div class="panel-title"><h2>مقارنة الأحياء</h2><span>حسب العقارات المنشورة حالياً</span></div>
+      <div id="districtInsightTable" class="table-wrap"><div class="empty">جارٍ تحليل بيانات السوق...</div></div>
+    </div>
+    <p class="help" style="margin-top:12px">طريقة الحساب: الوسيط لسعر المتر من العقارات التي تحتوي على مساحة وسعر صالحين. النتائج تتغير مع تغير الإعلانات، ولا تمثل أسعاراً حقيقية في السوق العقاري السعودي.</p>
+  </section>
 
   <section id="view-account" class="view"><div class="page-heading"><span class="section-kicker">ملف اللاعب</span><h1>حسابي ومحفظتي</h1><p>بيانات حساب Roblox والرصيد والعقارات والعمليات.</p></div><div id="accountContent"><div class="panel"><b>سجل دخولك أولاً</b><p class="muted">استخدم تسجيل الدخول إلى عقار الرياض لعرض حسابك ومحفظتك.</p><button class="btn btn-gold" data-login>تسجيل الدخول</button></div></div></section>
 
@@ -534,7 +554,7 @@
     state.page=page; $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
-    if(page==='account') loadAccount(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='chat') loadChat(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
+    if(page==='account') loadAccount(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='public-profile') loadPublicProfile(state.profileSlug);
   };
   function syncHeader(){
     const logged=!!state.me;$('#loginBtn').classList.toggle('hidden',logged);$('#loginBtn').disabled=!state.config.loginEnabled;$('#loginBtn').textContent=state.config.loginEnabled?'دخول':'الدخول غير مفعّل';$('#userMini').classList.toggle('hidden',!logged);$('#walletMini').classList.toggle('hidden',!logged);$('#bellBtn').classList.toggle('hidden',!logged);$('#adminNavButton')?.classList.add('hidden');$('#mobileAdminNavButton')?.classList.add('hidden');
@@ -552,7 +572,32 @@
     const q=($('#searchInput')?.value||'').trim().toLowerCase(),type=$('#typeFilter')?.value||state.filterType,district=$('#districtFilter')?.value||'';
     const list=state.listings.filter(x=>(!type||x.property_type===type)&&(!district||x.district===district)&&(!q||`${x.title} ${x.district} ${x.description||''}`.toLowerCase().includes(q)));
     drawCards('#marketCards',list,'ما لقينا عقارات مطابقة','جرّب تغيير نوع العقار أو الحي أو كلمة البحث.');
-    $$('.chip').forEach(x=>x.classList.toggle('active',x.dataset.chip===type));
+    $('.chip').forEach(x=>x.classList.toggle('active',x.dataset.chip===type));
+  }
+  function drawInsights(){
+    const rows=state.listings.filter(x=>x.status==='available'&&Number(x.area)>0&&Number(x.price)>0);
+    const perM2=rows.map(x=>Number(x.price)/Number(x.area)).filter(Number.isFinite).sort((a,b)=>a-b);
+    const median=a=>{if(!a.length)return 0;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+    const fmt=n=>Math.round(n).toLocaleString('en-US');
+    const mid=median(perM2);
+    const avg=perM2.length?perM2.reduce((a,b)=>a+b,0)/perM2.length:0;
+    const stats=$('#marketInsightStats');
+    if(stats)stats.innerHTML=[['عقارات قابلة للتحليل',rows.length],['وسيط سعر المتر',mid?fmt(mid)+' ريال':'—'],['متوسط سعر المتر',avg?fmt(avg)+' ريال':'—']].map(([label,value])=>'<div class="metric"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('');
+    const groups={};
+    rows.forEach(x=>{const k=x.district||'غير محدد';(groups[k]??=[]).push(Number(x.price)/Number(x.area));});
+    const ranked=Object.entries(groups).map(([district,values])=>({district,count:values.length,median:median(values.sort((a,b)=>a-b))})).sort((a,b)=>b.median-a.median);
+    const table=$('#districtInsightTable');
+    if(table)table.innerHTML=ranked.length?'<table><thead><tr><th>الحي</th><th>عدد العقارات</th><th>وسيط سعر المتر</th></tr></thead><tbody>'+ranked.map(x=>'<tr><td>'+esc(x.district)+'</td><td>'+x.count+'</td><td>'+fmt(x.median)+' ريال</td></tr>').join('')+'</tbody></table>':'<div class="empty"><b>لا توجد بيانات كافية بعد</b>أضف عقارات بأسعار ومساحات صحيحة لتظهر المقارنة.</div>';
+    const button=$('#estimatePriceBtn');
+    if(button&&!button.dataset.bound){button.dataset.bound='1';button.addEventListener('click',()=>{
+      const district=$('#insightDistrict').value,type=$('#insightType').value,area=Number($('#insightArea').value);
+      const matches=rows.filter(x=>(!district||x.district===district)&&(!type||x.property_type===type)).map(x=>Number(x.price)/Number(x.area)).filter(Number.isFinite).sort((a,b)=>a-b);
+      const result=$('#estimateResult');
+      if(!Number.isFinite(area)||area<=0||area>100000){result.textContent='أدخل مساحة صحيحة بين 1 و100,000 متر مربع.';return;}
+      if(matches.length<2){result.textContent='لا توجد عقارات مقارنة كافية لهذا الاختيار. جرّب توسيع البحث أو انتظر إضافة إعلانات أكثر.';return;}
+      const rate=median(matches),estimate=rate*area,low=estimate*.85,high=estimate*1.15;
+      result.innerHTML='<strong>النطاق التقديري: '+fmt(low)+' إلى '+fmt(high)+' ريال عقار</strong><p style="margin:6px 0 0">القيمة الوسطية المحسوبة: '+fmt(estimate)+' ريال عقار، اعتماداً على '+matches.length+' عقار مشابه ووسيط سعر المتر '+fmt(rate)+' ريال.</p>';
+    });}
   }
   function openModal(title,html){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=html;$('#modalBackdrop').classList.add('show');}
   function closeModal(){$('#modalBackdrop').classList.remove('show');}
@@ -601,7 +646,7 @@
   }
   function detail(id){const x=state.listings.find(v=>Number(v.id)===Number(id));if(!x)return;openModal(x.title,`<img class="detail-photo" src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="${esc(x.title)}"><div class="property-loc">⌖ ${esc(x.district)} · الرياض</div><div class="property-info"><span>${esc(x.property_type)}</span><span>المساحة ${money(x.area)} م²</span><span>${money(x.rooms)} غرف</span></div><div class="price" style="margin:12px 0">${money(x.price)} <small>ريال عقار</small></div><p class="muted" style="font-size:12px;line-height:2">${esc(x.description||'لا يوجد وصف إضافي.')}</p><p class="help">المالك: ${esc(x.owner_name||'لاعب')} (@${esc(x.owner_username||'Roblox')})</p><button class="btn btn-gold" style="width:100%" data-buy="${Number(x.id)}">شراء العقار الآن</button><p class="help">سيتم خصم السعر من رصيدك الافتراضي بعد التأكد من توفره. سيصل إشعار إلى المالك عند نجاح الشراء.</p>`);}
   async function refresh(){
-    try{const [cfg,me,ls]=await Promise.all([api('/api/config'),api('/api/me'),api('/api/listings')]);state.config=cfg;state.me=me.user;state.listings=ls.listings||[];state.demo=false;syncHeader();drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();$('#statListings').textContent=money(state.listings.length);$('#statUsers').textContent='—';
+    try{const [cfg,me,ls]=await Promise.all([api('/api/config'),api('/api/me'),api('/api/listings')]);state.config=cfg;state.me=me.user;state.listings=ls.listings||[];state.demo=false;syncHeader();drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();drawInsights();$('#statListings').textContent=money(state.listings.length);$('#statUsers').textContent='—';
       if(state.me){const n=await api('/api/notifications').catch(()=>({notifications:[]}));$('#bellBtn').textContent=`♧ ${n.notifications.filter(v=>!v.is_read).length||''}`;}
     }catch(e){state.demo=true;state.config.loginEnabled=false;state.listings=[];syncHeader();const msg='هذه معاينة للتصميم. لتفعيل الدخول والشراء والرصيد، انشر المشروع الكامل واربط قاعدة D1 ومساحة الصور.';drawCards('#featuredCards',[],'المعاينة جاهزة',msg);drawCards('#marketCards',[],'السوق بانتظار الربط',msg);$('#statListings').textContent='0';$('#statUsers').textContent='0';}
   }
@@ -1359,7 +1404,7 @@
   // Keep the visible balance and inbox in sync while the player is signed in.
   setInterval(async()=>{if(!state.me)return;try{const me=await api('/api/me');if(me.user){state.me=me.user;syncHeader();}}catch(_){}},30000);
   // Refresh published listings so new offers appear without a manual page reload.
-  setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();}catch(_){}},15000);
+  setInterval(async()=>{try{const data=await api('/api/listings');state.listings=data.listings||[];$('#statListings').textContent=money(state.listings.length);drawCards('#featuredCards',state.listings.slice(0,3));drawMarket();if(state.page==='insights')drawInsights();}catch(_){}},15000);
   setInterval(async()=>{if(state.page==='chat'&&state.chatWith){await loadChatMessages();await loadChatContacts();}},6000);
   setInterval(async()=>{if(state.call)await pollVoiceCall();},1200);
   setInterval(async()=>{if(!state.call&&state.me&&state.page==='chat')await pollIncomingCalls();},3500);
