@@ -1220,6 +1220,7 @@
     state.communityAiHistory.push({role:'user',content:question});
     input.value='';button.disabled=true;button.textContent='يفكر...';
     renderCommunityAssistant();
+    const activeButton=$('#communityAiSend');if(activeButton){activeButton.disabled=true;activeButton.textContent='يفكر...';}
     const messages=$('#communityAiMessages');
     if(messages){messages.insertAdjacentHTML('beforeend','<div class="ai-bubble" id="communityAiThinking">يكتب الرد الآن...</div>');messages.scrollTop=messages.scrollHeight;}
     try{
