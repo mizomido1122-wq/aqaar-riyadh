@@ -1,4 +1,4 @@
-const APP_VERSION = '2026.12.24-roblox-riyadh-map-v2';
+const APP_VERSION = '2026.12.24-community-ai-v1';
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
@@ -703,7 +703,7 @@ async function handleApi(request, env) {
     try {
       const ping = await env.DB.prepare('SELECT 1 AS ok').first();
       const tables = await env.DB.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','listings','transactions','chat_calls','chat_call_signals')"
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','listings','transactions','chat_calls','chat_call_signals','community_groups','community_group_members','community_group_messages','community_servers','community_server_members','community_server_messages','ai_usage')"
       ).all();
       const triggers = await env.DB.prepare(
         "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN ('protect_transaction_before_insert','process_transaction_after_insert')"
@@ -712,6 +712,8 @@ async function handleApi(request, env) {
       const tableNames = new Set((tables.results || []).map(row => row.name));
       const triggerNames = new Set((triggers.results || []).map(row => row.name));
       const columnNames = new Set((columns.results || []).map(row => row.name));
+      const aiTablesReady = ['community_groups','community_group_members','community_group_messages','community_servers','community_server_members','community_server_messages','ai_usage'].every(name => tableNames.has(name));
+      const aiConfigured = !!(env.AI && typeof env.AI.run === 'function');
       const turnConfigured = !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) ||
         !!(env.TURN_SERVER_URL && ((env.TURN_USERNAME && env.TURN_CREDENTIAL) || env.TURN_SHARED_SECRET));
       const result = {
@@ -724,6 +726,8 @@ async function handleApi(request, env) {
         purchaseTokenColumn: columnNames.has('purchase_token'),
         purchaseTriggers: triggerNames.has('protect_transaction_before_insert') && triggerNames.has('process_transaction_after_insert'),
         callTables: tableNames.has('chat_calls') && tableNames.has('chat_call_signals'),
+        communityTablesReady: aiTablesReady,
+        aiConfigured,
         turnConfigured
       };
       return json(result, result.database ? 200 : 503);
