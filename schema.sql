@@ -10,6 +10,14 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 
+CREATE TABLE IF NOT EXISTS user_profiles (
+  roblox_id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  bio TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS property_images (
   photo_key TEXT PRIMARY KEY,
   owner_id TEXT NOT NULL,
