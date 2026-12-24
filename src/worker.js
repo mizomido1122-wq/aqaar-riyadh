@@ -680,6 +680,7 @@ async function handleApi(request, env) {
     const background = cleanText(body.background || 'aurora', 20);
     const musicTitle = cleanText(body.musicTitle || '', 80);
     let musicUrl = cleanText(body.musicUrl || '', 1000);
+    if (musicUrl && body.musicRights !== true) return json({ error: 'أكد أنك تملك حقوق ملف الموسيقى أو إذناً باستخدامه.' }, 400);
     if (musicUrl) {
       try {
         const parsedMusicUrl = new URL(musicUrl);
