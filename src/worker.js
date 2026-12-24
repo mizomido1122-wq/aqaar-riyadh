@@ -701,6 +701,8 @@ async function handleApi(request, env) {
   // Safe runtime diagnostics: return schema/availability flags only, never user data or secrets.
   if (path === '/api/health' && method === 'GET') {
     try {
+      await ensureCommunitySchema(env);
+      await ensureAiSchema(env);
       const ping = await env.DB.prepare('SELECT 1 AS ok').first();
       const tables = await env.DB.prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','listings','transactions','chat_calls','chat_call_signals','community_groups','community_group_members','community_group_messages','community_servers','community_server_members','community_server_messages','ai_usage')"
@@ -1412,11 +1414,13 @@ async function handleApi(request, env) {
       if (name.length < 3) return json({ error:'اسم القروب يجب أن يكون 3 أحرف على الأقل.' },400);
       const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_groups WHERE owner_id=? AND created_at>=datetime('now','-1 day')").bind(userId).first();
       if (Number(recent?.n || 0) >= 3) return json({ error:'يمكنك إنشاء 3 قروبات فقط خلال اليوم.' },429);
-      const inviteCode = randomToken(7).replace(/[^a-z0-9]/gi,'').slice(0,9).toUpperCase();
-      const result = await env.DB.prepare('INSERT INTO community_groups (owner_id,name,description,privacy,invite_code) VALUES (?,?,?,?,?)')
+      const inviteCode = randomToken(18).replace(/[^a-z0-9]/gi,'').slice(0,20).toUpperCase();
+      await env.DB.prepare('INSERT INTO community_groups (owner_id,name,description,privacy,invite_code) VALUES (?,?,?,?,?)')
         .bind(userId,name,description,privacy,inviteCode).run();
-      const id = Number(result.meta.last_row_id);
-      await env.DB.prepare("INSERT INTO community_group_members (group_id,roblox_id,role) VALUES (?,?, 'owner')").bind(id,userId).run();
+      const created = await env.DB.prepare('SELECT id FROM community_groups WHERE invite_code=? AND owner_id=? LIMIT 1').bind(inviteCode,userId).first();
+      const id = Number(created?.id || 0);
+      if (!id) return json({ error:'تعذر العثور على القروب بعد إنشائه. حاول مرة أخرى.' },500);
+      await env.DB.prepare("INSERT OR IGNORE INTO community_group_members (group_id,roblox_id,role) VALUES (?,?, 'owner')").bind(id,userId).run();
       return json({ ok:true,id,inviteCode });
     }
     if (path === '/api/community/servers' && method === 'GET') {
@@ -1437,11 +1441,13 @@ async function handleApi(request, env) {
       if (name.length < 3) return json({ error:'اسم السيرفر يجب أن يكون 3 أحرف على الأقل.' },400);
       const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_servers WHERE owner_id=? AND created_at>=datetime('now','-1 day')").bind(userId).first();
       if (Number(recent?.n || 0) >= 3) return json({ error:'يمكنك إنشاء 3 سيرفرات فقط خلال اليوم.' },429);
-      const inviteCode = randomToken(7).replace(/[^a-z0-9]/gi,'').slice(0,9).toUpperCase();
-      const result = await env.DB.prepare('INSERT INTO community_servers (owner_id,name,description,is_private,invite_code) VALUES (?,?,?,?,?)')
+      const inviteCode = randomToken(18).replace(/[^a-z0-9]/gi,'').slice(0,20).toUpperCase();
+      await env.DB.prepare('INSERT INTO community_servers (owner_id,name,description,is_private,invite_code) VALUES (?,?,?,?,?)')
         .bind(userId,name,description,isPrivate,inviteCode).run();
-      const id = Number(result.meta.last_row_id);
-      await env.DB.prepare("INSERT INTO community_server_members (server_id,roblox_id,role) VALUES (?,?, 'owner')").bind(id,userId).run();
+      const created = await env.DB.prepare('SELECT id FROM community_servers WHERE invite_code=? AND owner_id=? LIMIT 1').bind(inviteCode,userId).first();
+      const id = Number(created?.id || 0);
+      if (!id) return json({ error:'تعذر العثور على السيرفر بعد إنشائه. حاول مرة أخرى.' },500);
+      await env.DB.prepare("INSERT OR IGNORE INTO community_server_members (server_id,roblox_id,role) VALUES (?,?, 'owner')").bind(id,userId).run();
       return json({ ok:true,id,inviteCode });
     }
 
