@@ -1332,5 +1332,14 @@
   $('#callVolume')?.addEventListener('input',e=>{const audio=$('#remoteCallAudio');if(audio)audio.volume=Number(e.target.value)/100;});
 })();
 </script>
+<button id="installAqaar" type="button" style="position:fixed;bottom:20px;left:20px;z-index:1000;background:#eacb83;color:#10231d;border:0;border-radius:14px;padding:12px 20px;font-weight:bold;box-shadow:0 4px 18px #0005">تثبيت التطبيق</button>
+<script>
+let installEvent;
+const installBtn=document.getElementById('installAqaar');
+if(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) installBtn.hidden=true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;});
+window.addEventListener('appinstalled',()=>{installEvent=null;installBtn.hidden=true;});
+installBtn.addEventListener('click',async()=>{if(installEvent){await installEvent.prompt();installEvent=null;}else{alert(/iPhone|iPad|iPod/.test(navigator.userAgent)?'افتح الموقع في Safari ثم مشاركة > إضافة إلى الشاشة الرئيسية.':'إذا لم يظهر التثبيت، افتح قائمة المتصفح وابحث عن تثبيت التطبيق. قد لا يدعم متصفحك التثبيت الآن.');}});
+</script>
 </body>
 </html>
