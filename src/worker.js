@@ -2215,7 +2215,7 @@ export default {
           'Disallow: /auth/',
           `Sitemap: ${url.origin}/sitemap.xml`,
           ''
-        ].join('\\n');
+        ].join('\n');
         return new Response(request.method === 'HEAD' ? null : body, {
           status: 200,
           headers: {
@@ -2226,16 +2226,16 @@ export default {
         });
       }
       if (url.pathname === '/sitemap.xml' && (request.method === 'GET' || request.method === 'HEAD')) {
-        const origin = url.origin.replace(/\\/+$/, '');
+        const origin = url.origin.replace(/\/+$/, '');
         const pages = ['/', '/privacy.html', '/terms.html'];
-        const entries = pages.map(path => `  <url><loc>${origin}${path}</loc></url>`).join('\\n');
+        const entries = pages.map(path => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
         const xml = [
           '<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
           entries,
           '</urlset>',
           ''
-        ].join('\\n');
+        ].join('\n');
         return new Response(request.method === 'HEAD' ? null : xml, {
           status: 200,
           headers: {
