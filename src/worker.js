@@ -1186,6 +1186,7 @@ async function handleApi(request, env) {
         title: 'مكالمة واردة | عقار الرياض',
         body: 'يتصل بك ' + (auth.user.display_name || auth.user.username),
         callId,
+        expiresAt: now + 55,
         url: '/?incomingCall=1'
       });
       return json({ ok:true,callId,expiresAt:now+55 });
