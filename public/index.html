@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0d211b">
   <meta name="application-name" content="عقار الرياض">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="عقار الرياض سوق عقارات افتراضي للاعبي روبلوكس. تصفح الفلل والشقق والأراضي، اعرض عقارك، وتابع عمليات البيع والشراء برصيد افتراضي.">
   <meta name="keywords" content="عقار الرياض, عقارات روبلوكس, Roblox, سوق عقارات, فلل, شقق, أراضي, بيوت روبلوكس, عقار الرياض Roblox">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
@@ -499,7 +501,41 @@
   @media(max-width:850px){.community-columns,.ai-panel{grid-template-columns:1fr}}
   @media(max-width:650px){.community-compose,.ai-compose{align-items:stretch;flex-direction:column}.community-compose .btn,.ai-compose .btn{width:100%}.community-room-head{align-items:flex-start}.mobile-nav{overflow-x:auto;justify-content:flex-start;gap:5px}.mobile-nav button{flex:0 0 58px}}
 
-</style>
+
+  /* Luxury responsive finish for desktop and installed PWA */
+  :root{--gold:#d8bd7f;--gold2:#f0dca8;--gold-glow:rgba(232,198,126,.22);--ease-premium:cubic-bezier(.2,.75,.25,1)}
+  body{background-color:#07120e;background-image:radial-gradient(ellipse at 12% 5%,rgba(207,171,99,.11),transparent 34%),radial-gradient(ellipse at 90% 22%,rgba(55,112,79,.18),transparent 38%),linear-gradient(145deg,#08140f,#0b1a13 58%,#07110d)}
+  .topbar{background:rgba(7,19,14,.86);backdrop-filter:blur(22px) saturate(145%);border-bottom:1px solid rgba(222,192,126,.18);box-shadow:0 12px 38px rgba(0,0,0,.22)}
+  .brand-mark{box-shadow:0 0 0 1px rgba(238,213,159,.28),0 8px 28px rgba(211,176,103,.18)}
+  .hero-card{border-color:rgba(231,199,127,.38);box-shadow:0 30px 90px rgba(0,0,0,.38),0 0 55px rgba(211,176,103,.08)}
+  .hero-bg{filter:saturate(1.08) contrast(1.04)}
+  .panel,.feature,.property,.settings-panel{border-color:rgba(231,199,127,.17);box-shadow:0 18px 48px rgba(0,0,0,.16);transition:border-color .22s var(--ease-premium),box-shadow .22s var(--ease-premium),transform .22s var(--ease-premium)}
+  .panel{background:linear-gradient(145deg,rgba(20,43,32,.96),rgba(10,26,18,.97))}
+  .feature{background:linear-gradient(145deg,rgba(24,48,36,.98),rgba(11,27,19,.98))}
+  .property{background:linear-gradient(155deg,#142a20,#0b1b13)}
+  .panel:hover,.feature:hover,.property:hover{border-color:rgba(235,205,143,.42);box-shadow:0 22px 54px rgba(0,0,0,.27),0 0 26px rgba(210,174,99,.07)}
+  .btn{border-radius:13px;transition:transform .2s var(--ease-premium),box-shadow .2s var(--ease-premium),filter .2s var(--ease-premium);letter-spacing:.05px}
+  .btn-gold{background:linear-gradient(135deg,#f0dca8,#c49b59 58%,#e6c982);box-shadow:0 9px 24px rgba(193,151,75,.22),inset 0 1px rgba(255,255,255,.38)}
+  .btn-outline{background:linear-gradient(145deg,rgba(28,53,40,.92),rgba(14,31,22,.95));border-color:rgba(231,199,127,.28)}
+  .btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid rgba(240,220,168,.88);outline-offset:3px}
+  .searchbar,.modal,.chat-sidebar{border-color:rgba(231,199,127,.2)}
+  .mobile-nav{background:rgba(5,17,11,.94);backdrop-filter:blur(22px) saturate(150%);border-top:1px solid rgba(231,199,127,.2);box-shadow:0 -14px 42px rgba(0,0,0,.35)}
+  #ambientMusicToggle{background:linear-gradient(135deg,#1a3528,#0a1b12);border-color:rgba(231,199,127,.42);box-shadow:0 12px 34px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.06)}
+  #ambientMusicToggle[aria-pressed="true"]{background:linear-gradient(135deg,#f0dca8,#c49b59);box-shadow:0 10px 28px rgba(193,151,75,.25)}
+  body.theme-light{background:#eef3ed}
+  body.theme-light .panel,body.theme-light .feature,body.theme-light .property{box-shadow:0 12px 32px rgba(26,54,35,.08)}
+  @media(max-width:650px){
+    body{padding-bottom:env(safe-area-inset-bottom)}
+    .topbar{padding-top:env(safe-area-inset-top)}
+    .hero-card{box-shadow:0 20px 54px rgba(0,0,0,.28),0 0 26px rgba(190,151,79,.08)}
+    .panel,.feature,.property{border-radius:18px}
+    .mobile-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+    #ambientMusicToggle{bottom:calc(88px + env(safe-area-inset-bottom));font-size:10px;padding:10px 13px}
+    .btn{min-height:42px}
+  }
+  @media(prefers-reduced-motion:reduce){.panel,.feature,.property,.btn{transition:none!important}}
+
+  </style>
 </head>
 <body>
 <header class="topbar"><div class="wrap nav">
@@ -1780,22 +1816,47 @@
     throw new Error('تعذر ضغط الصورة إلى الحجم المجاني المسموح. اختر صورة أصغر.');
   }
   async function submitListing(form){if(!state.me){toast('سجل الدخول أولاً.');return;}const file=$('#listingPhoto').files[0];if(!file){toast('اختر صورة العقار.');return;}const button=$('#submitListing');button.disabled=true;button.textContent='جارٍ ضغط ورفع الصورة...';try{const compressed=await compressPropertyImage(file);const fd=new FormData();fd.append('image',compressed,'property.jpg');const photo=await api('/api/images',{method:'POST',body:fd});button.textContent='جارٍ نشر الإعلان...';const payload={title:$('#listingTitle').value,type:$('#listingType').value,district:$('#listingDistrict').value,price:Number($('#listingPrice').value),area:Number($('#listingArea').value||0),rooms:Number($('#listingRooms').value||0),description:$('#listingDescription').value,photoKey:photo.photoKey};const result=await api('/api/listings',{method:'POST',body:JSON.stringify(payload)});form.reset();$('#photoPreview').style.display='none';await refresh();toast(result.message||'تم نشر العقار في السوق.');go('account');}catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='نشر العقار في السوق ←';}}
-  function startAmbientMusic(){
-    const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx){toast('متصفحك لا يدعم تشغيل الموسيقى.');return;}
-    const ctx=state.ambientContext||new AudioCtx();state.ambientContext=ctx;if(ctx.state==='suspended')ctx.resume();
-    const master=ctx.createGain();master.gain.value=0.0001;master.connect(ctx.destination);
-    const chords=[[174.61,220,261.63],[146.83,196,246.94],[130.81,174.61,220],[155.56,196,233.08]];
-    const nodes=chords[0].map((frequency,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=frequency;gain.gain.value=[0.19,0.14,0.10][i];osc.connect(gain);gain.connect(master);osc.start();return osc;});
-    master.gain.setTargetAtTime(0.16,ctx.currentTime,2.5);state.ambientNodes=[...nodes,master];state.ambientOn=true;let chord=0;
-    state.ambientTimer=setInterval(()=>{chord=(chord+1)%chords.length;nodes.forEach((osc,i)=>osc.frequency.setTargetAtTime(chords[chord][i],ctx.currentTime,3.5));},8500);
-    $('#ambientMusicToggle').textContent='♫ إيقاف الموسيقى';$('#ambientMusicToggle').setAttribute('aria-pressed','true');
+  async function startAmbientMusic(){
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx){toast('هذا المتصفح لا يدعم تشغيل الموسيقى.');return;}
+    try{
+      const ctx=state.ambientContext||new AudioCtx();state.ambientContext=ctx;
+      if(ctx.state!=='running')await ctx.resume();
+      if(ctx.state!=='running')throw new Error('تعذر تفعيل الصوت. اضغط زر الموسيقى مرة أخرى.');
+      const master=ctx.createGain();master.gain.setValueAtTime(0.0001,ctx.currentTime);master.connect(ctx.destination);
+      const chords=[[130.81,164.81,196,261.63],[110,146.83,174.61,220],[123.47,155.56,185,246.94],[116.54,146.83,174.61,233.08]];
+      const voices=chords[0].map((frequency,i)=>{
+        const osc=ctx.createOscillator(),voiceGain=ctx.createGain(),filter=ctx.createBiquadFilter();
+        osc.type=i===0?'sine':'triangle';osc.frequency.setValueAtTime(frequency,ctx.currentTime);
+        filter.type='lowpass';filter.frequency.value=850;
+        voiceGain.gain.value=[0.22,0.13,0.105,0.07][i];
+        osc.connect(filter);filter.connect(voiceGain);voiceGain.connect(master);osc.start();
+        return osc;
+      });
+      master.gain.setTargetAtTime(0.34,ctx.currentTime,0.8);
+      state.ambientNodes=[...voices,master];state.ambientOn=true;let chord=0;
+      state.ambientTimer=setInterval(()=>{
+        chord=(chord+1)%chords.length;
+        voices.forEach((osc,i)=>osc.frequency.setTargetAtTime(chords[chord][i],ctx.currentTime,2.2));
+      },6500);
+      const button=$('#ambientMusicToggle');
+      if(button){button.textContent='♫ إيقاف الموسيقى';button.setAttribute('aria-pressed','true');}
+    }catch(error){state.ambientOn=false;toast(error.message||'تعذر تشغيل الموسيقى. تحقق من صوت الجهاز.');}
   }
   function stopAmbientMusic(){
-    if(!state.ambientOn)return;clearInterval(state.ambientTimer);state.ambientTimer=null;const nodes=state.ambientNodes,ctx=state.ambientContext;state.ambientOn=false;
-    $('#ambientMusicToggle').textContent='♫ موسيقى هادئة';$('#ambientMusicToggle').setAttribute('aria-pressed','false');
-    if(nodes.length){nodes[nodes.length-1].gain.setTargetAtTime(0.0001,ctx.currentTime,0.7);setTimeout(()=>nodes.slice(0,-1).forEach(n=>{try{n.stop();}catch(_){}}),2400);}state.ambientNodes=[];
+    if(!state.ambientOn)return;
+    clearInterval(state.ambientTimer);state.ambientTimer=null;
+    const nodes=state.ambientNodes,ctx=state.ambientContext;state.ambientOn=false;
+    const button=$('#ambientMusicToggle');
+    if(button){button.textContent='♫ موسيقى هادئة';button.setAttribute('aria-pressed','false');}
+    if(nodes.length){
+      const master=nodes[nodes.length-1];
+      master.gain.setTargetAtTime(0.0001,ctx.currentTime,0.35);
+      setTimeout(()=>nodes.slice(0,-1).forEach(node=>{try{node.stop();}catch(_){}}),1400);
+    }
+    state.ambientNodes=[];
   }
-  function toggleAmbientMusic(){if(state.ambientOn)stopAmbientMusic();else startAmbientMusic();}
+  function toggleAmbientMusic(){if(state.ambientOn)stopAmbientMusic();else void startAmbientMusic();}
   function setSlide(i){state.slide=Math.max(0,Math.min(slides.length-1,i));const s=slides[state.slide];$('#slideCount').textContent=`الخطوة ${state.slide+1} من ${slides.length}`;$('#slideArt').textContent=s.icon;$('#slideTitle').textContent=s.title;$('#slideText').textContent=s.text;$('#slideProgress').style.width=`${(state.slide+1)/slides.length*100}%`;$$('[data-slide]').forEach(x=>x.classList.toggle('active',Number(x.dataset.slide)===state.slide));}
   function speakSlide(){if(!('speechSynthesis'in window)){toast('المتصفح لا يدعم الشرح الصوتي.');return;}speechSynthesis.cancel();const s=slides[state.slide];const utter=new SpeechSynthesisUtterance(`${s.title}. ${s.text}`);utter.lang='ar-SA';utter.rate=.92;utter.onstart=()=>{$('#playSlide').textContent='■ إيقاف الشرح';state.speech=true;};utter.onend=()=>{state.speech=false;if(state.autoPlay&&state.slide<slides.length-1){setSlide(state.slide+1);setTimeout(speakSlide,350);}else{state.autoPlay=false;$('#playSlide').textContent='▶ تشغيل الفيديو والشرح الصوتي';}};speechSynthesis.speak(utter);}
   document.addEventListener('click',async e=>{
@@ -2040,30 +2101,23 @@
   function playUiSound(kind='tap'){
     if(!siteSoundEnabled)return;
     try{
-      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-      if(!AudioContextClass)return;
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;
       siteAudioContext=siteAudioContext||new AudioContextClass();
-      if(siteAudioContext.state==='suspended')siteAudioContext.resume().catch(()=>{});
-      const now=siteAudioContext.currentTime;
-      const isToggle=kind==='toggle';
-      const duration=isToggle ? 0.19 : 0.14;
-      const base=isToggle?680:470;
-      const makeTone=(frequency,type,gainLevel,delay=0)=>{
-        const osc=siteAudioContext.createOscillator();
-        const gain=siteAudioContext.createGain();
-        const filter=siteAudioContext.createBiquadFilter();
-        osc.type=type;
-        osc.frequency.setValueAtTime(frequency,now+delay);
-        osc.frequency.exponentialRampToValueAtTime(frequency*(isToggle?1.42:.72),now+duration);
-        filter.type='lowpass';filter.frequency.setValueAtTime(2200,now);
-        gain.gain.setValueAtTime(.0001,now+delay);
-        gain.gain.exponentialRampToValueAtTime(gainLevel,now+delay+.012);
-        gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-        osc.connect(filter);filter.connect(gain);gain.connect(siteAudioContext.destination);
-        osc.start(now+delay);osc.stop(now+duration+.01);
-      };
-      makeTone(base,'triangle',isToggle ? 0.045 : 0.034,0);
-      makeTone(base*1.5,'sine',isToggle ? 0.018 : 0.012,0.012);
+      if(siteAudioContext.state!=='running')siteAudioContext.resume().catch(()=>{});
+      const ctx=siteAudioContext,now=ctx.currentTime,isToggle=kind==='toggle';
+      const voices=isToggle?[{f:740,g:.035,d:0,t:'sine'},{f:990,g:.018,d:.055,t:'sine'}]:
+        [{f:520,g:.045,d:0,t:'sine'},{f:780,g:.022,d:.018,t:'triangle'},{f:165,g:.012,d:0,t:'sine'}];
+      voices.forEach(({f,g,d,t})=>{
+        const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+        osc.type=t;osc.frequency.setValueAtTime(f,now+d);
+        osc.frequency.exponentialRampToValueAtTime(f*(isToggle?1.18:.82),now+d+(isToggle?.16:.095));
+        filter.type='lowpass';filter.frequency.value=isToggle?2600:1900;
+        gain.gain.setValueAtTime(.0001,now+d);
+        gain.gain.exponentialRampToValueAtTime(g,now+d+.008);
+        gain.gain.exponentialRampToValueAtTime(.0001,now+d+(isToggle?.17:.11));
+        osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+        osc.start(now+d);osc.stop(now+d+(isToggle?.18:.12));
+      });
     }catch(_){}
   }
   function bindPremiumEffects(){
