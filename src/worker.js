@@ -925,7 +925,7 @@ async function handleApi(request, env) {
     return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   }
 
-  const reviewMatch = path.match(/^\/api\/listings\/(\\d+)\/reviews$/);
+  const reviewMatch = path.match(/^\/api\/listings\/(\d+)\/reviews$/);
   if (reviewMatch && (method === 'GET' || method === 'POST')) {
     const listingId = Number(reviewMatch[1]);
     if (!Number.isSafeInteger(listingId) || listingId <= 0) return json({ error: 'رقم العقار غير صحيح.' }, 400);
@@ -956,7 +956,7 @@ async function handleApi(request, env) {
       ON CONFLICT(listing_id,buyer_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,updated_at=datetime('now')`)
       .bind(listingId,auth.user.roblox_id,rating,comment).run();
     if (listing.seller_id && String(listing.seller_id)!==String(auth.user.roblox_id)) {
-      await env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?,?)'.replace(',?,?,?,?)',',?,?,?,?)'))
+      await env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)')
         .bind(listing.seller_id,'review','تقييم جديد لعقارك',`قيّم ${auth.user.display_name || auth.user.username} عقار «${listing.title}» بـ ${rating} من 5.`).run();
     }
     const stats = await env.DB.prepare('SELECT COUNT(*) AS count,COALESCE(ROUND(AVG(rating),1),0) AS average FROM listing_reviews WHERE listing_id=?').bind(listingId).first();
@@ -980,7 +980,9 @@ async function handleApi(request, env) {
       // Publish listings that were waiting for manual review in the previous version.
       await env.DB.prepare("UPDATE listings SET status='available' WHERE status='pending'").run();
       rows = await env.DB.prepare(
-        `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar
+        `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar,
+           (SELECT COUNT(*) FROM listing_reviews r WHERE r.listing_id=l.id) AS review_count,
+           (SELECT COALESCE(ROUND(AVG(r.rating),1),0) FROM listing_reviews r WHERE r.listing_id=l.id) AS average_rating
          FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
          WHERE l.status='available' ORDER BY l.created_at DESC LIMIT 100`
       ).all();
