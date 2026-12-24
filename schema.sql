@@ -260,3 +260,73 @@ CREATE TABLE IF NOT EXISTS listing_reviews (
   FOREIGN KEY(buyer_id) REFERENCES users(roblox_id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_listing_reviews_listing ON listing_reviews(listing_id,updated_at DESC);
+
+
+-- Community groups and persistent community chat servers
+CREATE TABLE IF NOT EXISTS community_groups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  privacy TEXT NOT NULL DEFAULT 'public' CHECK(privacy IN ('public','private')),
+  invite_code TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(owner_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS community_group_members (
+  group_id INTEGER NOT NULL,
+  roblox_id TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','admin','member')),
+  joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(group_id,roblox_id),
+  FOREIGN KEY(group_id) REFERENCES community_groups(id) ON DELETE CASCADE,
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS community_group_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_id INTEGER NOT NULL,
+  sender_id TEXT NOT NULL,
+  body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 500),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(group_id) REFERENCES community_groups(id) ON DELETE CASCADE,
+  FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_community_group_messages ON community_group_messages(group_id,id DESC);
+
+CREATE TABLE IF NOT EXISTS community_servers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  is_private INTEGER NOT NULL DEFAULT 0 CHECK(is_private IN (0,1)),
+  invite_code TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(owner_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS community_server_members (
+  server_id INTEGER NOT NULL,
+  roblox_id TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','admin','member')),
+  joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(server_id,roblox_id),
+  FOREIGN KEY(server_id) REFERENCES community_servers(id) ON DELETE CASCADE,
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS community_server_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  server_id INTEGER NOT NULL,
+  sender_id TEXT NOT NULL,
+  body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 500),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(server_id) REFERENCES community_servers(id) ON DELETE CASCADE,
+  FOREIGN KEY(sender_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_community_server_messages ON community_server_messages(server_id,id DESC);
+
+CREATE TABLE IF NOT EXISTS ai_usage (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  roblox_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_ai_usage_user_time ON ai_usage(roblox_id,created_at DESC);
