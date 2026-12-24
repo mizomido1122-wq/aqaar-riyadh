@@ -771,7 +771,8 @@ async function executeAssistantAction(request, env, user, action, args = {}) {
     const label = isGroup ? 'القروب' : 'السيرفر';
     const id = positiveInt(args.id);
     if (!id) return { message:'ما عرفت أي '+label+' تقصد. اذكر اسمه.' };
-    const item = await env.DB.prepare('SELECT id,owner_id,'+(isGroup?'privacy':'is_private')+' AS is_private,invite_code,name FROM '+table+' WHERE id=?').bind(id).first();
+    const privacyExpression = isGroup ? "CASE WHEN privacy='private' THEN 1 ELSE 0 END" : 'is_private';
+    const item = await env.DB.prepare('SELECT id,owner_id,'+privacyExpression+' AS is_private,invite_code,name FROM '+table+' WHERE id=?').bind(id).first();
     if (!item) return { message:'ما لقيت '+label+' بهذا الرقم.' };
     if (action.startsWith('join_')) {
       if (item.is_private && textValue(args.inviteCode,30).toUpperCase() !== item.invite_code) return { message:'هذا '+label+' خاص. أرسل رمز الدعوة الصحيح في طلبك.' };
