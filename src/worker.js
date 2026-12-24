@@ -11,6 +11,7 @@ let profileSchemaReady = false;
 let favoritesSchemaReady = false;
 let pushSchemaReady = false;
 let reviewSchemaReady = false;
+let turnCookie = '';
 const VAPID_PUBLIC_KEY = 'BGKg5ztm6Yka3J6GdnQArOZnLDJM-Ug4AwORuUubJgfeOppnkAPm1ME5Mx-F9qS5YA2hf3ojUJG20dFtDIub6i8';
 
 function b64url(bytes) {
@@ -76,41 +77,69 @@ async function currentUser(request, env) {
 }
 
 async function buildCallIceServers(env, userId) {
-  // Multiple STUN endpoints improve candidate discovery. TURN is still required
-  // for restrictive NATs/firewalls where direct peer-to-peer paths are blocked.
   const iceServers = [
     { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
     { urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }
   ];
-  const turnUrls = String(env.TURN_SERVER_URL || '').split(',').map(x => x.trim()).filter(Boolean);
-  if (!turnUrls.length) return iceServers;
 
-  // Support standard static TURN credentials as well as Coturn's REST/HMAC credentials.
-  const staticUsername = String(env.TURN_USERNAME || '').trim();
-  const staticCredential = String(env.TURN_CREDENTIAL || '').trim();
-  if (staticUsername && staticCredential) {
-    iceServers.push({ urls: turnUrls, username: staticUsername, credential: staticCredential });
-    return iceServers;
+  // Preferred: Cloudflare Realtime TURN with short-lived credentials.
+  // The long-lived key stays in Worker secrets and is never sent to browsers.
+  const turnKeyId = String(env.TURN_KEY_ID || '').trim();
+  const turnKeyToken = String(env.TURN_KEY_API_TOKEN || '').trim();
+  if (turnKeyId && turnKeyToken) {
+    const headers = {
+      Authorization: `Bearer ${turnKeyToken}`,
+      'Content-Type': 'application/json'
+    };
+    if (turnCookie) headers.Cookie = turnCookie;
+    const response = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(turnKeyId)}/credentials/generate-ice-servers`,
+      { method: 'POST', headers, body: JSON.stringify({ ttl: 86400 }) }
+    );
+    if (!response.ok) {
+      const detail = (await response.text().catch(() => '')).slice(0, 240);
+      console.error('[turn credentials]', response.status, detail);
+      throw new Error('تعذر تجهيز خادم الاتصال TURN. تحقق من TURN_KEY_ID وTURN_KEY_API_TOKEN في إعدادات Cloudflare.');
+    }
+    const payload = await response.json();
+    if (!Array.isArray(payload.iceServers) || !payload.iceServers.length) {
+      throw new Error('أعاد خادم TURN إعدادات اتصال غير صالحة.');
+    }
+    const setCookie = response.headers.get('Set-Cookie');
+    if (setCookie) turnCookie = setCookie.split(';')[0];
+    return payload.iceServers;
   }
 
-  const turnSecret = String(env.TURN_SHARED_SECRET || '');
-  if (!turnSecret) return iceServers;
-  const expires = Math.floor(Date.now() / 1000) + 3600;
-  const username = `${expires}:${userId}`;
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(turnSecret),
-    { name: 'HMAC', hash: 'SHA-1' },
-    false,
-    ['sign']
-  );
-  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(username)));
-  let binary = '';
-  for (const byte of signature) binary += String.fromCharCode(byte);
-  iceServers.push({ urls: turnUrls, username, credential: btoa(binary) });
+  // Backward-compatible support for an externally managed TURN server.
+  const turnUrls = String(env.TURN_SERVER_URL || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (turnUrls.length) {
+    const staticUsername = String(env.TURN_USERNAME || '').trim();
+    const staticCredential = String(env.TURN_CREDENTIAL || '').trim();
+    if (staticUsername && staticCredential) {
+      iceServers.push({ urls: turnUrls, username: staticUsername, credential: staticCredential });
+      return iceServers;
+    }
+
+    const turnSecret = String(env.TURN_SHARED_SECRET || '');
+    if (turnSecret) {
+      const expires = Math.floor(Date.now() / 1000) + 3600;
+      const username = `${expires}:${userId}`;
+      const key = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(turnSecret),
+        { name: 'HMAC', hash: 'SHA-1' },
+        false,
+        ['sign']
+      );
+      const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(username)));
+      let binary = '';
+      for (const byte of signature) binary += String.fromCharCode(byte);
+      iceServers.push({ urls: turnUrls, username, credential: btoa(binary) });
+    }
+  }
+
   return iceServers;
 }
-
 async function ensureChatSchema(env) {
   if (chatSchemaReady) return;
   await env.DB.prepare(`
@@ -398,6 +427,11 @@ function positiveInt(value, max = 100000000) {
 }
 function mapError(error) {
   const message = String(error?.message || error || 'UNKNOWN');
+  if (/SQLITE_BUSY|database is locked/i.test(message)) return 'الخادم مشغول مؤقتاً. انتظر قليلاً ثم حاول مرة أخرى.';
+  return 'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى.';
+}
+function mapPurchaseError(error) {
+  const message = String(error?.message || error || 'UNKNOWN');
   const known = {
     INSUFFICIENT_BALANCE: 'رصيدك لا يكفي لشراء هذا البيت.',
     LISTING_UNAVAILABLE: 'هذا العقار لم يعد متاحاً للشراء.',
@@ -406,10 +440,10 @@ function mapError(error) {
     BUYER_NOT_FOUND: 'حساب المشتري غير موجود.'
   };
   if (known[message]) return known[message];
-  if (/UNIQUE constraint failed: transactions\\.listing_id/i.test(message)) return 'تم شراء هذا العقار بالفعل.';
+  if (/UNIQUE constraint failed: transactions\.listing_id/i.test(message)) return 'تم شراء هذا العقار بالفعل.';
   if (/SQLITE_BUSY|database is locked/i.test(message)) return 'نظام الشراء مشغول مؤقتاً. انتظر قليلاً ثم حاول مرة أخرى.';
-  if (/no such column: purchase_token/i.test(message)) return 'قاعدة بيانات الشراء تحتاج إلى تحديث. أعد نشر إعدادات قاعدة البيانات.';
-  if (/no such table: transactions/i.test(message)) return 'سجل المشتريات غير مهيأ في قاعدة البيانات.';
+  if (/no such column: purchase_token/i.test(message)) return 'قاعدة بيانات الشراء تحتاج إلى تحديث. أعد تحميل الموقع وحاول مجدداً.';
+  if (/no such table: transactions/i.test(message)) return 'سجل المشتريات غير مهيأ في قاعدة البيانات. تواصل مع الإدارة.';
   return 'تعذر إتمام الشراء بسبب خطأ في قاعدة البيانات. لم يتم تأكيد العملية؛ حدّث الصفحة وحاول مجدداً.';
 }
 function purchaseErrorStatus(error) {
@@ -1192,7 +1226,7 @@ async function handleApi(request, env) {
         }
       }
       console.error('[purchase]', error);
-      return json({ error: mapError(error) }, purchaseErrorStatus(error));
+      return json({ error: mapPurchaseError(error) }, purchaseErrorStatus(error));
     }
   }
 
