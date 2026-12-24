@@ -1,4 +1,4 @@
-const APP_VERSION = '2026.12.24-community-ui-fix-v2';
+const APP_VERSION = '2026.12.24-site-agent-v1';
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
@@ -1685,6 +1685,7 @@ async function handleApi(request, env) {
     const auth = await requireUser(request,env); if (auth.error) return auth.error;
     if (!env.AI || typeof env.AI.run !== 'function') return json({error:'مساعد الذكاء الاصطناعي غير مفعّل على الخادم.'},503);
     await ensureAiSchema(env);
+    await ensureCommunitySchema(env);
     const body = await readJson(request);
     const question = cleanText(body.message,1500);
     if (question.length<2) return json({error:'اكتب الأمر الذي تريد تنفيذه.'},400);
