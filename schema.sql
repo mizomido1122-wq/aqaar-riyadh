@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   theme TEXT NOT NULL DEFAULT 'emerald',
   background TEXT NOT NULL DEFAULT 'aurora',
   music_title TEXT NOT NULL DEFAULT '',
+  music_url TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
 );
