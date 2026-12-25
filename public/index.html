@@ -1401,6 +1401,7 @@
       const result=await api('/api/ai/command',{method:'POST',body:JSON.stringify({message:question,history})});
       $('#communityAiThinking')?.remove();
       if(result.pendingAction)state.communityAiPendingAction=result.pendingAction;
+      if(result.claimed&&Number.isFinite(Number(result.balance))&&state.me){state.me.balance=Number(result.balance);syncHeader();}
       if(result.message)state.communityAiHistory.push({role:'assistant',content:result.message});
       state.communityAiHistory=state.communityAiHistory.slice(-16);
       if(result.refreshCommunity)await refreshCommunityLists();
