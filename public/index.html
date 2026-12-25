@@ -547,6 +547,24 @@
   .viewing-check-progress{height:6px;border-radius:10px;background:var(--panel3);overflow:hidden;margin-top:10px}
   .viewing-check-progress i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
   @media(max-width:650px){.smart-finder-panel,.purchase-planner{padding:16px}.viewing-checklist{padding:12px}}
+
+  .support-layout{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:16px;align-items:start}
+  .support-intro{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+  .support-icon{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;background:#d9bd8022;color:var(--gold2);font-size:23px}
+  .support-intro b{display:block;font-size:14px}.support-intro small{display:block;color:var(--muted);font-size:10px;margin-top:4px;line-height:1.7}
+  .support-ticket{border:1px solid var(--line);background:#0e1e17;border-radius:15px;padding:14px}
+  .support-ticket-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .support-ticket h3{font-size:13px;margin:8px 0 5px}.support-ticket p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.9;color:#bdcbc1;margin:7px 0}
+  .support-ticket-meta{font-size:9px;color:var(--muted);display:flex;gap:9px;flex-wrap:wrap}
+  .support-ticket-reply{border-right:3px solid var(--green);background:#b4d7a710;padding:10px 12px;border-radius:10px;margin-top:10px}
+  .support-ticket-reply b{font-size:10px;color:var(--green)}.support-ticket-reply p{margin:4px 0 0}
+  .support-state{display:inline-flex;padding:5px 9px;border-radius:8px;background:#41371f;color:#efd28e;font-size:9px;white-space:nowrap}
+  .support-state.answered{background:#1e3a2b;color:#bde0ad}.support-state.closed{background:#29343b;color:#bdcbd3}.support-state.in_progress{background:#26384a;color:#b8d7ee}
+  .support-admin-form{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;gap:9px}
+  .support-admin-form textarea{width:100%;min-height:76px;background:#0a1913;border:1px solid #284437;color:#f6f6ed;border-radius:12px;padding:11px;font:inherit;font-size:11px}
+  .support-admin-form select{background:#0a1913;border:1px solid #284437;color:#f6f6ed;border-radius:10px;padding:9px;font-size:10px}
+  @media(max-width:760px){.support-layout{grid-template-columns:1fr}.mobile-nav{overflow-x:auto;justify-content:flex-start;gap:7px;scrollbar-width:none}.mobile-nav button{flex:0 0 60px}}
+
   </style>
 </head>
 <body>
@@ -556,7 +574,7 @@
     <span><span class="brand-name">عقار الرياض</span><span class="brand-sub">سوق العقارات داخل روبلوكس</span></span>
   </a>
   <nav class="navlinks" aria-label="التنقل">
-    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="map">خريطة الرياض</button><button data-page="favorites">المحفوظات</button><button data-page="insights">مؤشر السوق</button><button data-page="chat">الشات</button><button data-page="fifa">⚽ الملاعب</button><button data-page="community">المجتمع</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button data-page="settings">الإعدادات</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
+    <button data-page="home" class="active">الرئيسية</button><button data-page="market">العقارات</button><button data-page="map">خريطة الرياض</button><button data-page="favorites">المحفوظات</button><button data-page="insights">مؤشر السوق</button><button data-page="chat">الشات</button><button data-page="fifa">⚽ الملاعب</button><button data-page="community">المجتمع</button><button data-page="tutorial">طريقة الاستخدام</button><button data-page="account">حسابي</button><button data-page="settings">الإعدادات</button><button data-page="support">الدعم الفني</button><button type="button" class="btn btn-gold btn-small" data-install-app>تثبيت التطبيق</button>
   </nav>
   <div class="nav-actions"><span id="walletMini" class="wallet-mini hidden">◈ <b id="miniBalance">0</b> ريال عقار</span><button id="loginBtn" class="btn btn-gold btn-small" data-login>دخول</button><div id="userMini" class="user-mini hidden"><img id="miniAvatar" class="avatar" src="" alt="صورة اللاعب"><span class="user-name" id="miniName"></span></div><button id="bellBtn" class="icon-btn hidden" data-page="notifications" aria-label="الإشعارات">♧</button><button id="soundToggle" class="sound-toggle" type="button" aria-label="كتم أصوات الموقع" aria-pressed="true" title="صوت الموقع يعمل">♫</button><button class="icon-btn mobile-menu" data-page="market">☰</button></div>
 </div></header>
@@ -638,6 +656,12 @@
   </section>
 
   <section id="view-account" class="view"><div class="page-heading"><span class="section-kicker">ملف اللاعب</span><h1>حسابي ومحفظتي</h1><p>بيانات حساب Roblox والرصيد والعقارات والعمليات.</p></div><div id="accountContent"><div class="panel"><b>سجل دخولك أولاً</b><p class="muted">استخدم تسجيل الدخول إلى عقار الرياض لعرض حسابك ومحفظتك.</p><button class="btn btn-gold" data-login>تسجيل الدخول</button></div></div></section>
+
+
+  <section id="view-support" class="view">
+    <div class="page-heading"><span class="section-kicker">مركز خدمة اللاعبين</span><h1>الدعم الفني</h1><p>ارسل المشكلة بالتفصيل، وتابع رقم البلاغ ورد فريق الدعم من هنا.</p></div>
+    <div id="supportContent"><div class="panel"><div class="empty">جارٍ تحميل مركز الدعم...</div></div></div>
+  </section>
 
   <section id="view-settings" class="view">
     <div class="page-heading"><span class="section-kicker">تحكم بتجربتك</span><h1>إعدادات الموقع</h1><p>خصص شكل عقار الرياض وطريقة استخدامه. تحفظ الخيارات على هذا الجهاز فقط.</p></div>
@@ -733,7 +757,7 @@
   <section id="view-admin" class="view"><div class="page-heading"><span class="section-kicker">منطقة محمية</span><h1>لوحة تحكم الإدارة</h1><p>هذه المنطقة محمية برمز الإدارة.</p></div><div id="adminContent"><div class="panel"><b>هذه الصفحة للإدارة فقط.</b><p class="muted">سجل الدخول بحساب المدير المعتمد.</p></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© <span id="yearNow"></span> عقار الرياض. منصة مجتمعية لماب روبلوكس.</span><span>ليست خدمة عقارية حقيقية ولا تمثل Roblox Corporation.</span><span>العملة افتراضية داخل الموقع فقط.</span><span><a href="/privacy.html">الخصوصية</a> · <a href="/terms.html">الشروط</a></span></div></footer>
-<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="fifa"><span>⚽</span>الملاعب</button><button data-page="community"><span>♧</span>المجتمع</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="account"><span>◉</span>حسابي</button><button data-page="settings"><span>⚙</span>الإعدادات</button><button type="button" data-install-app><span>↓</span>تثبيت</button></nav>
+<nav class="mobile-nav"><button data-page="home" class="active"><span>⌂</span>الرئيسية</button><button data-page="market"><span>▦</span>السوق</button><button data-page="chat"><span>✉</span>الشات</button><button data-page="fifa"><span>⚽</span>الملاعب</button><button data-page="community"><span>♧</span>المجتمع</button><button data-page="add"><span>＋</span>إضافة</button><button data-page="notifications"><span>♧</span>التنبيهات</button><button data-page="support"><span>✚</span>الدعم</button><button data-page="account"><span>◉</span>حسابي</button><button data-page="settings"><span>⚙</span>الإعدادات</button><button type="button" data-install-app><span>↓</span>تثبيت</button></nav>
 <div id="voiceCallOverlay" class="voice-call-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="voiceCallName">
   <div class="voice-call-card">
     <div class="voice-call-pulse"><span>♫</span></div>
@@ -829,11 +853,11 @@
   }
   const go = page => {
     if(page==='admin'&&!state.me){state.adminPendingLogin=true;toast('سجل الدخول أولاً، وسنفتح لوحة الإدارة بعد الدخول.');showAuth('login');return;}if(page!=='admin')state.adminPendingLogin=false;
-    if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='community'||page==='favorites')&&!state.me){toast('سجل الدخول أولاً لإكمال هذه العملية.');if(page==='add'||page==='chat'||page==='community'||page==='favorites')setTimeout(()=>showAuth('login'),180);return;}
+    if((page==='add'||page==='account'||page==='notifications'||page==='chat'||page==='community'||page==='favorites'||page==='support')&&!state.me){toast('سجل الدخول أولاً لإكمال هذه العملية.');if(page==='add'||page==='chat'||page==='community'||page==='favorites')setTimeout(()=>showAuth('login'),180);return;}
     state.page=page; if(['market','map','community'].includes(page))trackDailyQuest(page); trackWeeklyQuest(page); $$('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${page}`));
     $$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
     window.scrollTo({top:0,behavior:'smooth'});
-    if(page==='settings') loadSettings(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='map') renderRobloxRiyadhMap(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='community') loadCommunity(); if(page==='public-profile') loadPublicProfile(state.profileSlug); if(page==='fifa') window.AqaarFifa?.open();
+    if(page==='settings') loadSettings(); if(page==='support') loadSupport(); if(page==='account') loadAccount(); if(page==='favorites') loadFavorites(); if(page==='notifications') loadNotifications(); if(page==='admin') loadAdmin(); if(page==='market') drawMarket(); if(page==='map') renderRobloxRiyadhMap(); if(page==='insights') drawInsights(); if(page==='chat') loadChat(); if(page==='community') loadCommunity(); if(page==='public-profile') loadPublicProfile(state.profileSlug); if(page==='fifa') window.AqaarFifa?.open();
   };
   function loadSettings(){
     const read=(key,fallback)=>{try{const v=localStorage.getItem(key);return v===null?fallback:v;}catch(_){return fallback;}};
@@ -1877,6 +1901,38 @@
       setTimeout(()=>{if(state.voiceRecorder?.state==='recording')state.voiceRecorder.stop();button.classList.remove('call-danger');},60000);
     }catch(e){state.voiceStream?.getTracks().forEach(t=>t.stop());state.voiceStream=null;toast('اسمح للمتصفح باستخدام الميكروفون لتسجيل الصوت.');}
   }
+
+  function supportStatusLabel(status){
+    return ({open:'بانتظار الرد',in_progress:'قيد المعالجة',answered:'تم الرد',closed:'مغلق'})[status]||status;
+  }
+  function supportCategoryLabel(category){
+    return ({account:'الحساب',login:'تسجيل الدخول',listing:'إعلان عقار',purchase:'شراء عقار',wallet:'الرصيد والمحفظة',bug:'مشكلة تقنية',suggestion:'اقتراح',other:'أخرى'})[category]||'أخرى';
+  }
+  async function loadSupport(){
+    const box=$('#supportContent');if(!box)return;
+    if(!state.me){box.innerHTML='<div class="panel"><b>سجّل الدخول أولاً</b><p class="muted">تحتاج إلى تسجيل الدخول لإرسال بلاغ ومتابعة الردود.</p><button class="btn btn-gold" data-login>تسجيل الدخول</button></div>';return;}
+    box.innerHTML='<div class="panel"><div class="empty">جارٍ تحميل بلاغاتك...</div></div>';
+    try{
+      const d=await api('/api/support/tickets');
+      const tickets=Array.isArray(d.tickets)?d.tickets:[];
+      const cards=tickets.map(function(t){
+        return '<article class="support-ticket"><div class="support-ticket-head"><div class="support-ticket-meta"><b>'+esc(t.ticket_code)+'</b><span>'+esc(supportCategoryLabel(t.category))+'</span></div><span class="support-state '+esc(t.status)+'">'+esc(supportStatusLabel(t.status))+'</span></div>'+
+          '<h3>'+esc(t.subject)+'</h3><p>'+esc(t.message)+'</p><div class="support-ticket-meta"><span>أُرسل: '+esc(t.created_at||'')+'</span><span>آخر تحديث: '+esc(t.updated_at||t.created_at||'')+'</span></div>'+
+          (t.admin_reply?'<div class="support-ticket-reply"><b>رد الدعم الفني</b><p>'+esc(t.admin_reply)+'</p></div>':'')+'</article>';
+      }).join('');
+      box.innerHTML='<div class="support-layout"><div class="panel"><div class="support-intro"><span class="support-icon">✚</span><div><b>افتح بلاغ دعم جديد</b><small>اكتب المشكلة بوضوح، وسيظهر رقم متابعة بعد الإرسال.</small></div></div>'+
+        '<form id="supportTicketForm" class="stack"><div class="field"><label for="supportCategory">نوع المشكلة</label><select id="supportCategory" required><option value="account">الحساب</option><option value="login">تسجيل الدخول</option><option value="listing">إعلان عقار</option><option value="purchase">شراء عقار</option><option value="wallet">الرصيد والمحفظة</option><option value="bug">مشكلة تقنية</option><option value="suggestion">اقتراح</option><option value="other">أخرى</option></select></div>'+
+        '<div class="field"><label for="supportSubject">عنوان البلاغ</label><input id="supportSubject" maxlength="100" minlength="4" required placeholder="مثال: لا أستطيع تسجيل الدخول"></div>'+
+        '<div class="field"><label for="supportMessage">تفاصيل المشكلة</label><textarea id="supportMessage" maxlength="1500" minlength="10" required placeholder="اكتب ماذا حدث، وما الخطوة التي كنت تحاول تنفيذها..."></textarea><small class="help">لا ترسل كلمة مرورك أو أي بيانات سرية.</small></div><button class="btn btn-gold" type="submit">إرسال البلاغ ←</button></form></div>'+
+        '<div class="panel"><div class="panel-title"><h2>بلاغاتي</h2><button class="text-link" type="button" id="supportRefresh">تحديث ↻</button></div><div class="stack">'+
+        (cards||'<div class="empty"><b>ما عندك بلاغات حالياً</b>أي بلاغ ترسله سيظهر هنا برقم متابعة.</div>')+'</div></div></div>';
+      $('#supportRefresh')?.addEventListener('click',loadSupport);
+    }catch(e){
+      box.innerHTML='<div class="panel"><div class="notice-box">تعذر تحميل مركز الدعم: '+esc(e.message)+'</div><button type="button" class="btn btn-outline btn-small" id="supportRetry" style="margin-top:12px">إعادة المحاولة</button></div>';
+      $('#supportRetry')?.addEventListener('click',loadSupport);
+    }
+  }
+
   function renderAdminUnlock(message=''){
     $('#adminContent').innerHTML=`<div class="panel admin-unlock"><span class="section-kicker">حماية إضافية</span><h2>فتح لوحة الإدارة</h2><p class="muted">أدخل رمز لوحة الإدارة الذي وصلك. يتم التحقق منه بأمان على الخادم، ولا تحتاج لإضافة إعدادات أخرى في Cloudflare.</p>${message?`<div class="notice-box">${esc(message)}</div>`:''}<form id="adminKeyForm"><label for="adminKeyInput">رمز الإدارة</label><input id="adminKeyInput" type="password" autocomplete="current-password" required placeholder="أدخل الرمز السري"><button class="btn btn-gold" type="submit">فتح لوحة الإدارة</button></form></div>`;
   }
@@ -1898,7 +1954,8 @@
         <button class="admin-tab ${state.adminTab==='users'?'active':''}" data-admin-tab="users">اللاعبون</button>
         <button class="admin-tab ${state.adminTab==='transactions'?'active':''}" data-admin-tab="transactions">المبيعات</button>
         <button class="admin-tab ${state.adminTab==='logs'?'active':''}" data-admin-tab="logs">سجل الرصيد</button>
-        <button class="admin-tab ${state.adminTab==='broadcast'?'active':''}" data-admin-tab="broadcast">رسالة للجميع</button>
+        <button class="admin-tab" data-admin-tab="support">الدعم الفني</button>
+         <button class="admin-tab ${state.adminTab==='broadcast'?'active':''}" data-admin-tab="broadcast">رسالة للجميع</button>
       </div><div id="adminTabContent" class="panel"><div class="empty">جارٍ تحميل القسم...</div></div>`;
       await loadAdminTab();
     }catch(e){
@@ -1930,6 +1987,19 @@
       }else if(state.adminTab==='logs'){
         const d=await api('/api/admin/logs');
         box.innerHTML=`<div class="panel-title"><h2>سجل تعديلات الرصيد</h2><span>${d.logs.length} عملية</span></div><div class="table-wrap"><table class="admin-log-table"><thead><tr><th>المدير</th><th>اللاعب</th><th>التغيير</th><th>السبب</th><th>التاريخ</th></tr></thead><tbody>${d.logs.map(x=>`<tr><td>${esc(x.admin_name||'الإدارة')}</td><td>${esc(x.target_name||x.target_id)}</td><td>${x.delta>0?'+':''}${money(x.delta)}</td><td>${esc(x.note||'—')}</td><td>${esc(x.created_at||'')}</td></tr>`).join('')||'<tr><td colspan="5">لا يوجد سجل بعد.</td></tr>'}</tbody></table></div>`;
+
+      }else if(state.adminTab==='support'){
+        const d=await api('/api/admin/support?status=all');
+        const statusName=s=>({open:'بانتظار الرد',in_progress:'قيد المعالجة',answered:'تم الرد',closed:'مغلق'})[s]||s;
+        const categoryName=c=>({account:'الحساب',login:'تسجيل الدخول',listing:'إعلان عقار',purchase:'شراء عقار',wallet:'الرصيد والمحفظة',bug:'مشكلة تقنية',suggestion:'اقتراح',other:'أخرى'})[c]||'أخرى';
+        const cards=d.tickets.map(t=>{
+          return '<article class="support-ticket"><div class="support-ticket-head"><div class="support-ticket-meta"><b>'+esc(t.ticket_code)+'</b><span>'+esc(t.display_name||t.username||'لاعب')+' · @'+esc(t.username||'')+'</span><span>'+esc(categoryName(t.category))+'</span></div><span class="support-state '+esc(t.status)+'">'+esc(statusName(t.status))+'</span></div>'+
+            '<h3>'+esc(t.subject)+'</h3><p>'+esc(t.message)+'</p><div class="support-ticket-meta"><span>Roblox ID: '+esc(t.user_id)+'</span><span>'+esc(t.created_at||'')+'</span></div>'+
+            (t.admin_reply?'<div class="support-ticket-reply"><b>آخر رد مرسل</b><p>'+esc(t.admin_reply)+'</p></div>':'')+
+            '<form class="support-admin-form" data-support-admin-reply="'+Number(t.id)+'"><textarea name="reply" maxlength="1200" required placeholder="اكتب رد الدعم الفني...">'+esc(t.admin_reply||'')+'</textarea>'+
+            '<div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><select name="status"><option value="answered" '+(t.status==='answered'?'selected':'')+'>تم الرد</option><option value="in_progress" '+(t.status==='in_progress'?'selected':'')+'>قيد المعالجة</option><option value="closed" '+(t.status==='closed'?'selected':'')+'>إغلاق البلاغ</option></select><button class="btn btn-gold btn-small" type="submit">حفظ الرد وإرسال إشعار</button></div></form></article>';
+        }).join('');
+        box.innerHTML='<div class="panel-title"><h2>بلاغات الدعم الفني</h2><span>'+d.tickets.length+' بلاغ</span></div><div class="stack">'+(cards||'<div class="empty"><b>لا توجد بلاغات</b>ستظهر هنا البلاغات التي يرسلها اللاعبون.</div>')+'</div>';
       }else if(state.adminTab==='broadcast'){
         box.innerHTML=`<div class="panel-title"><h2>إرسال إشعار لجميع اللاعبين</h2></div><form id="broadcastForm" class="stack"><div class="field"><label>عنوان الرسالة</label><input id="broadcastTitle" maxlength="80" required placeholder="مثال: تحديث جديد للموقع"></div><div class="field"><label>نص الرسالة</label><textarea id="broadcastMessage" maxlength="350" required placeholder="اكتب رسالتك لجميع اللاعبين..."></textarea></div><button class="btn btn-gold" type="submit">إرسال للجميع</button></form>`;
       }
@@ -2228,6 +2298,37 @@
       return;
     }
     if(e.target.id==='communityAiForm'){e.preventDefault();await sendCommunityAI(e.target);return;}
+  });
+
+
+  document.addEventListener('submit',async event=>{
+    const form=event.target;
+    if(form.id==='supportTicketForm'){
+      event.preventDefault();
+      const button=form.querySelector('button[type="submit"]');
+      if(button){button.disabled=true;button.textContent='جارٍ إرسال البلاغ...';}
+      try{
+        const result=await api('/api/support/tickets',{method:'POST',body:JSON.stringify({category:$('#supportCategory').value,subject:$('#supportSubject').value.trim(),message:$('#supportMessage').value.trim()})});
+        toast('تم استلام البلاغ. رقم المتابعة: '+result.ticketCode);
+        form.reset();await loadSupport();
+      }catch(error){toast(error.message||'تعذر إرسال البلاغ.');}
+      finally{if(button){button.disabled=false;button.textContent='إرسال البلاغ ←';}}
+      return;
+    }
+    const replyForm=form.closest('[data-support-admin-reply]');
+    if(replyForm){
+      event.preventDefault();
+      const id=Number(replyForm.getAttribute('data-support-admin-reply'));
+      const button=replyForm.querySelector('button[type="submit"]');
+      if(!Number.isSafeInteger(id)||id<=0)return;
+      button.disabled=true;button.textContent='جارٍ الحفظ...';
+      try{
+        await api('/api/admin/support/'+id+'/reply',{method:'POST',body:JSON.stringify({reply:replyForm.elements.reply.value.trim(),status:replyForm.elements.status.value})});
+        toast('تم حفظ الرد وإرسال إشعار للاعب.');
+        await loadAdminTab();
+      }catch(error){toast(error.message||'تعذر إرسال الرد.');}
+      finally{button.disabled=false;button.textContent='حفظ الرد وإرسال إشعار';}
+    }
   });
 
   let chatSearchTimer=null;
