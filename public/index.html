@@ -1386,7 +1386,7 @@
       if(box.dataset.signature!==signature){
         box.innerHTML=state.communityMessages.length?state.communityMessages.map(m=>{
           const mine=String(m.sender_id)===String(state.me?.roblox_id);
-          return '<article class="community-message '+(mine?'mine':'')+'"><b>'+esc(m.display_name||m.username||'لاعب')+'</b><p>'+esc(m.body)+'</p><time>'+esc(m.created_at||'')+'</time></article>';
+          return '<article class="community-message '+(mine?'mine':'')+'"><b>'+esc(m.display_name||m.username||'لاعب')+'</b><p>'+esc(m.body).replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">فتح المباراة ↗</a>')+'</p><time>'+esc(m.created_at||'')+'</time></article>';
         }).join(''):'<div class="empty"><b>لا توجد رسائل بعد</b>ابدأ الحديث مع أعضاء المجتمع.</div>';
         box.dataset.signature=signature;box.scrollTop=box.scrollHeight;
       }
@@ -1492,7 +1492,7 @@
           const senderName=mine?(state.me?.display_name||state.me?.username||'أنت'):state.chatWith.name;
           const senderAvatar=mine?(state.me?.avatar_url||''):(state.chatWith.avatar||'');
           const senderAvatarHtml=senderAvatar?`<img class="chat-message-avatar" src="${esc(senderAvatar)}" alt="">`:`<div class="chat-message-avatar chat-message-avatar-fallback">${esc((senderName||'؟').slice(0,1))}</div>`;
-          return `<article class="chat-message ${mine?'mine':''}">${senderAvatarHtml}<div class="chat-message-content"><div class="chat-message-meta"><b>${esc(senderName)}</b><time>${esc(m.created_at||'')}</time></div>${reply}<div class="chat-message-text">${m.message_type==='audio'?'رسالة صوتية':esc(m.body)}</div>${audio}${replyButton}</div></article>`;
+          return `<article class="chat-message ${mine?'mine':''}">${senderAvatarHtml}<div class="chat-message-content"><div class="chat-message-meta"><b>${esc(senderName)}</b><time>${esc(m.created_at||'')}</time></div>${reply}<div class="chat-message-text">${m.message_type==='audio'?'رسالة صوتية':esc(m.body).replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">فتح المباراة ↗</a>')}</div>${audio}${replyButton}</div></article>`;
         }).join(''):'<div class="chat-welcome"><span>✦</span><b>ابدأ الحديث</b><p>أرسل أول رسالة لهذا اللاعب.</p></div>';
         box.dataset.signature=signature;
         box.querySelectorAll('.chat-audio-message').forEach(player=>{
