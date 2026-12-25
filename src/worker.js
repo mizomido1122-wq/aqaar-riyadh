@@ -15,6 +15,7 @@ let favoritesSchemaReady = false;
 let pushSchemaReady = false;
 let reviewSchemaReady = false;
 let communitySchemaReady = false;
+let fifaSchemaReady = false;
 let aiSchemaReady = false;
 let turnCookie = '';
 const VAPID_PUBLIC_KEY = 'BGKg5ztm6Yka3J6GdnQArOZnLDJM-Ug4AwORuUubJgfeOppnkAPm1ME5Mx-F9qS5YA2hf3ojUJG20dFtDIub6i8';
@@ -734,6 +735,27 @@ async function ensureCommunitySchema(env) {
   )`).run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_community_server_messages ON community_server_messages(server_id,id DESC)').run();
   communitySchemaReady = true;
+}
+
+async function ensureFifaSchema(env) {
+  if (fifaSchemaReady) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS fifa_rooms (
+    code TEXT PRIMARY KEY,
+    host_id TEXT NOT NULL,
+    guest_id TEXT,
+    status TEXT NOT NULL DEFAULT 'waiting' CHECK(status IN ('waiting','playing','finished')),
+    state_json TEXT NOT NULL,
+    host_input TEXT NOT NULL DEFAULT '{}',
+    guest_input TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(host_id) REFERENCES users(roblox_id) ON DELETE CASCADE,
+    FOREIGN KEY(guest_id) REFERENCES users(roblox_id) ON DELETE SET NULL
+  )`).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_fifa_rooms_waiting ON fifa_rooms(status,created_at DESC)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_fifa_rooms_players ON fifa_rooms(host_id,guest_id,status)').run();
+  await env.DB.prepare("DELETE FROM fifa_rooms WHERE status<>'playing' AND created_at<datetime('now','-1 day')").run();
+  fifaSchemaReady = true;
 }
 
 async function ensureAiSchema(env) {
@@ -1744,6 +1766,111 @@ async function handleApi(request, env) {
       }
     }
     return json({ error:'طلب المجتمع غير معروف.' },404);
+  }
+
+  // Private online football rooms. A host simulates the match; D1 synchronizes
+  // player inputs and snapshots so two signed-in players can share a match link.
+  if (path.startsWith('/api/fifa/')) {
+    const auth = await requireUser(request,env); if (auth.error) return auth.error;
+    await ensureFifaSchema(env);
+    const userId = String(auth.user.roblox_id);
+
+    if (path === '/api/fifa/rooms' && method === 'GET') {
+      const rows = await env.DB.prepare(`
+        SELECT r.code,r.status,r.created_at,h.username AS host_username,h.display_name AS host_name
+        FROM fifa_rooms r JOIN users h ON h.roblox_id=r.host_id
+        WHERE r.status='waiting' AND r.created_at>=datetime('now','-1 hour') AND r.host_id<>?
+        ORDER BY r.created_at DESC LIMIT 25
+      `).bind(userId).all();
+      return json({ rooms: rows.results || [] });
+    }
+
+    if (path === '/api/fifa/rooms' && method === 'POST') {
+      const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM fifa_rooms WHERE host_id=? AND status IN ('waiting','playing')").bind(userId).first();
+      if (Number(open?.n || 0) >= 3) return json({ error:'لديك 3 مباريات مفتوحة بالفعل. أغلق واحدة أولاً.' },429);
+      const code = randomToken(8).replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase();
+      const initialState = {
+        home:[{x:210,y:310,vx:0,vy:0,dx:1,dy:0},{x:330,y:205,vx:0,vy:0,dx:1,dy:0},{x:330,y:415,vx:0,vy:0,dx:1,dy:0}],
+        away:[{x:790,y:310,vx:0,vy:0,dx:-1,dy:0},{x:670,y:205,vx:0,vy:0,dx:-1,dy:0},{x:670,y:415,vx:0,vy:0,dx:-1,dy:0}],
+        ball:{x:500,y:310,vx:0,vy:0,owner:null,ownerIndex:0},
+        score:{home:0,away:0},time:180,status:'playing',tick:0
+      };
+      await env.DB.prepare('INSERT INTO fifa_rooms (code,host_id,state_json) VALUES (?,?,?)')
+        .bind(code,userId,JSON.stringify(initialState)).run();
+      return json({ ok:true,code,role:'host',state:initialState });
+    }
+
+    const match = path.match(/^\/api\/fifa\/rooms\/([A-Z0-9]{6})(?:\/(join|input|state|leave))?$/);
+    if (match) {
+      const code=match[1],action=match[2]||'get';
+      let room=await env.DB.prepare(`
+        SELECT r.*,h.username AS host_username,h.display_name AS host_name,
+          g.username AS guest_username,g.display_name AS guest_name
+        FROM fifa_rooms r
+        JOIN users h ON h.roblox_id=r.host_id
+        LEFT JOIN users g ON g.roblox_id=r.guest_id
+        WHERE r.code=? LIMIT 1
+      `).bind(code).first();
+      if(!room)return json({error:'غرفة المباراة غير موجودة أو انتهت.'},404);
+
+      if(action==='join'&&method==='POST'){
+        if(String(room.host_id)===userId)return json({error:'أنت صاحب الغرفة بالفعل.'},400);
+        if(room.status==='finished')return json({error:'انتهت هذه المباراة. أنشئ غرفة جديدة.'},409);
+        if(room.guest_id&&String(room.guest_id)!==userId)return json({error:'الغرفة ممتلئة. العب مع لاعب آخر.'},409);
+        if(!room.guest_id){
+          const joined=await env.DB.prepare("UPDATE fifa_rooms SET guest_id=?,status='playing',updated_at=datetime('now') WHERE code=? AND status='waiting' AND guest_id IS NULL")
+            .bind(userId,code).run();
+          if(!joined.meta?.changes)return json({error:'انضم لاعب آخر قبلَك. حدّث قائمة المباريات.'},409);
+        }
+        room=await env.DB.prepare(`SELECT r.*,h.username AS host_username,h.display_name AS host_name,g.username AS guest_username,g.display_name AS guest_name
+          FROM fifa_rooms r JOIN users h ON h.roblox_id=r.host_id LEFT JOIN users g ON g.roblox_id=r.guest_id WHERE r.code=? LIMIT 1`).bind(code).first();
+        return json({ok:true,role:'guest',room:{code:room.code,status:room.status,hostName:room.host_name||room.host_username,guestName:room.guest_name||room.guest_username}});
+      }
+
+      const isHost=String(room.host_id)===userId;
+      const isGuest=String(room.guest_id||'')===userId;
+      if(!isHost&&!isGuest)return json({error:'هذه الغرفة ليست مخصصة لحسابك. استخدم رمز الدعوة.'},403);
+
+      if(action==='get'&&method==='GET'){
+        let state={};let hostInput={};let guestInput={};
+        try{state=JSON.parse(room.state_json||'{}');}catch(_){}
+        try{hostInput=JSON.parse(room.host_input||'{}');}catch(_){}
+        try{guestInput=JSON.parse(room.guest_input||'{}');}catch(_){}
+        return json({room:{code:room.code,status:room.status,hostName:room.host_name||room.host_username,guestName:room.guest_name||room.guest_username,updatedAt:room.updated_at},role:isHost?'host':'guest',state,hostInput,guestInput});
+      }
+
+      if(action==='input'&&method==='POST'){
+        if(room.status!=='playing')return json({error:'لم تبدأ المباراة بعد.'},409);
+        const body=await readJson(request), raw=body.input&&typeof body.input==='object'?body.input:{};
+        const input={up:!!raw.up,down:!!raw.down,left:!!raw.left,right:!!raw.right,sprint:!!raw.sprint,shoot:!!raw.shoot,pass:!!raw.pass,tackle:!!raw.tackle};
+        const field=isHost?'host_input':'guest_input';
+        await env.DB.prepare(`UPDATE fifa_rooms SET ${field}=?,updated_at=datetime('now') WHERE code=? AND status='playing'`)
+          .bind(JSON.stringify(input),code).run();
+        return json({ok:true});
+      }
+
+      if(action==='state'&&method==='POST'){
+        if(!isHost)return json({error:'صاحب الغرفة فقط يدير حالة المباراة.'},403);
+        if(room.status!=='playing')return json({error:'المباراة ليست نشطة.'},409);
+        const body=await readJson(request), state=body.state;
+        if(!state||typeof state!=='object'||Array.isArray(state))return json({error:'بيانات المباراة غير صالحة.'},400);
+        const stateJson=JSON.stringify(state);
+        if(stateJson.length>12000)return json({error:'حالة المباراة كبيرة جداً.'},413);
+        const hostInput=body.input&&typeof body.input==='object'?body.input:{};
+        const cleanInput={up:!!hostInput.up,down:!!hostInput.down,left:!!hostInput.left,right:!!hostInput.right,sprint:!!hostInput.sprint,shoot:!!hostInput.shoot,pass:!!hostInput.pass,tackle:!!hostInput.tackle};
+        const status=state.status==='finished'?'finished':'playing';
+        await env.DB.prepare('UPDATE fifa_rooms SET state_json=?,host_input=?,status=?,updated_at=datetime(\'now\') WHERE code=? AND host_id=? AND status=\'playing\'')
+          .bind(stateJson,JSON.stringify(cleanInput),status,code,userId).run();
+        return json({ok:true,status});
+      }
+
+      if(action==='leave'&&method==='POST'){
+        if(isHost)await env.DB.prepare("UPDATE fifa_rooms SET status='finished',updated_at=datetime('now') WHERE code=?").bind(code).run();
+        else await env.DB.prepare("UPDATE fifa_rooms SET guest_id=NULL,guest_input='{}',status='waiting',updated_at=datetime('now') WHERE code=? AND guest_id=? AND status='playing'").bind(code,userId).run();
+        return json({ok:true});
+      }
+    }
+    return json({error:'طلب كرة القدم غير معروف.'},404);
   }
 
   // AI site agent: plan actions from a strict allowlist, then execute only validated operations.
