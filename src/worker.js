@@ -14,6 +14,7 @@ let profileSchemaReady = false;
 let favoritesSchemaReady = false;
 let pushSchemaReady = false;
 let reviewSchemaReady = false;
+let supportSchemaReady = false;
 let communitySchemaReady = false;
 let fifaSchemaReady = false;
 let aiSchemaReady = false;
@@ -417,6 +418,15 @@ function allowedPushEndpoint(endpoint) {
     );
   } catch (_) { return false; }
 }
+
+async function ensureSupportSchema(env) {
+  if (supportSchemaReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_code TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL, username TEXT NOT NULL, category TEXT NOT NULL, subject TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_progress','answered','closed')), admin_reply TEXT NOT NULL DEFAULT '', replied_by TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(user_id) REFERENCES users(roblox_id) ON DELETE CASCADE)").run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON support_tickets(user_id,id DESC)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status,id DESC)').run();
+  supportSchemaReady = true;
+}
+
 async function ensurePushSchema(env) {
   if (pushSchemaReady) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, roblox_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE)").run();
@@ -2277,9 +2287,62 @@ async function handleApi(request, env) {
     }
   }
 
+
+  if (path === '/api/support/tickets' && method === 'GET') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureSupportSchema(env);
+    const rows = await env.DB.prepare('SELECT id,ticket_code,category,subject,message,status,admin_reply,created_at,updated_at FROM support_tickets WHERE user_id=? ORDER BY id DESC LIMIT 30').bind(String(auth.user.roblox_id)).all();
+    return json({ tickets: rows.results || [] });
+  }
+
+  if (path === '/api/support/tickets' && method === 'POST') {
+    const auth = await requireUser(request, env); if (auth.error) return auth.error;
+    await ensureSupportSchema(env);
+    const body = await readJson(request);
+    const categories = ['account','login','listing','purchase','wallet','bug','suggestion','other'];
+    const category = categories.includes(body.category) ? body.category : 'other';
+    const subject = cleanText(body.subject || '', 100);
+    const message = cleanText(body.message || '', 1500);
+    if (subject.length < 4) return json({ error: 'عنوان البلاغ يجب أن يكون 4 أحرف على الأقل.' }, 400);
+    if (message.length < 10) return json({ error: 'اكتب تفاصيل أكثر عن المشكلة (10 أحرف على الأقل).' }, 400);
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM support_tickets WHERE user_id=? AND created_at>=datetime('now','-1 hour')").bind(String(auth.user.roblox_id)).first();
+    if (Number(recent?.n || 0) >= 5) return json({ error: 'وصلت للحد الأقصى: 5 بلاغات في الساعة. حاول لاحقاً.' }, 429);
+    const ticketCode = 'AQ-' + randomToken(6).slice(0, 7).toUpperCase();
+    await env.DB.prepare('INSERT INTO support_tickets (ticket_code,user_id,username,category,subject,message) VALUES (?,?,?,?,?,?)').bind(ticketCode, String(auth.user.roblox_id), cleanText(auth.user.username || '', 32), category, subject, message).run();
+    return json({ ok: true, ticketCode });
+  }
+
   // Admin APIs
   if (path.startsWith('/api/admin/')) {
     const auth = await requireAdmin(request, env); if (auth.error) return auth.error;
+
+    if (path === '/api/admin/support' && method === 'GET') {
+      await ensureSupportSchema(env);
+      const status = cleanText(url.searchParams.get('status') || 'all', 20);
+      const allowed = ['all','open','in_progress','answered','closed'];
+      if (!allowed.includes(status)) return json({ error: 'فلتر البلاغات غير صحيح.' }, 400);
+      const rows = await env.DB.prepare("SELECT t.*,u.display_name,u.avatar_url FROM support_tickets t LEFT JOIN users u ON u.roblox_id=t.user_id WHERE (?='all' OR t.status=?) ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'answered' THEN 2 ELSE 3 END,t.id DESC LIMIT 100").bind(status,status).all();
+      return json({ tickets: rows.results || [] });
+    }
+
+    const supportReplyId = path.startsWith('/api/admin/support/') && path.endsWith('/reply')
+      ? positiveInt(path.slice('/api/admin/support/'.length, -'/reply'.length))
+      : null;
+    if (supportReplyId && method === 'POST') {
+      await ensureSupportSchema(env);
+      const body = await readJson(request);
+      const reply = cleanText(body.reply || '', 1200);
+      const status = ['in_progress','answered','closed'].includes(body.status) ? body.status : 'answered';
+      if (reply.length < 2) return json({ error: 'اكتب الرد قبل الإرسال.' }, 400);
+      const ticket = await env.DB.prepare('SELECT id,ticket_code,user_id FROM support_tickets WHERE id=? LIMIT 1').bind(supportReplyId).first();
+      if (!ticket) return json({ error: 'البلاغ غير موجود.' }, 404);
+      await env.DB.batch([
+        env.DB.prepare("UPDATE support_tickets SET admin_reply=?,replied_by=?,status=?,updated_at=datetime('now') WHERE id=?").bind(reply, cleanText(auth.user.username || auth.user.display_name || 'admin', 32), status, supportReplyId),
+        env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) VALUES (?,?,?,?)').bind(ticket.user_id, 'support', 'تحديث على بلاغ الدعم الفني', 'تم تحديث البلاغ ' + ticket.ticket_code + '. افتح الدعم الفني للاطلاع على الرد.')
+      ]);
+      return json({ ok: true, status });
+    }
+
     if (path === '/api/admin/dashboard' && method === 'GET') {
       const [users, pending, available, sold, money, tx] = await Promise.all([
         env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE is_blocked=0').first(),
