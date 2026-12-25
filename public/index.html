@@ -256,6 +256,8 @@
   .admin-unlock{max-width:520px;margin:18px auto;text-align:right}
   .admin-unlock input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0b1a14;color:var(--white);margin:10px 0}
   .admin-log-table{min-width:650px}
+  .admin-help-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  #adminHelpBtn{white-space:nowrap}
   .chat-header-copy{min-width:0;flex:1}
   .chat-header-actions{margin-right:auto;display:flex;gap:7px;flex-wrap:wrap}
   .chat-record-btn{white-space:nowrap}
@@ -1870,7 +1872,7 @@
     $('#adminContent').innerHTML='<div class="empty">جارٍ تحميل لوحة التحكم...</div>';
     try{
       const d=await api('/api/admin/dashboard');const s=d.stats;
-      $('#adminContent').innerHTML=`<div class="admin-dashboard-head"><div><span class="section-kicker">مركز التحكم الرئيسي</span><h2>إدارة عقار الرياض</h2><p class="muted">تابع السوق واللاعبين والحسابات من مكان واحد.</p></div><button class="btn btn-outline btn-small" id="adminLockBtn">قفل اللوحة</button></div>
+      $('#adminContent').innerHTML=`<div class="admin-dashboard-head"><div><span class="section-kicker">مركز التحكم الرئيسي</span><h2>إدارة عقار الرياض</h2><p class="muted">تابع السوق واللاعبين والحسابات من مكان واحد.</p></div><div class="admin-actions"><button class="btn btn-gold btn-small" id="adminHelpBtn" type="button" aria-label="فتح مساعدة الإدارة">مساعدة ؟</button><button class="btn btn-outline btn-small" id="adminLockBtn" type="button">قفل اللوحة</button></div></div>
       <div class="stat-grid"><div class="metric"><span>اللاعبون النشطون</span><b>${money(s.users)}</b></div><div class="metric"><span>طلبات بانتظار المراجعة</span><b>${money(s.pending)}</b></div><div class="metric"><span>العقارات المنشورة</span><b>${money(s.available)}</b></div><div class="metric"><span>العقارات المباعة</span><b>${money(s.sold)}</b></div><div class="metric"><span>إجمالي الأرصدة</span><b>${money(s.money)}</b></div><div class="metric"><span>عمليات الشراء</span><b>${money(s.transactions)}</b></div></div>
       <div class="admin-tabs">
         <button class="admin-tab ${state.adminTab==='pending'?'active':''}" data-admin-tab="pending">طلبات جديدة</button>
@@ -2047,7 +2049,17 @@
     const moneyBtn=e.target.closest('[data-money]');if(moneyBtn){const raw=prompt(`أدخل المبلغ للاعب ${moneyBtn.dataset.name}. استخدم موجباً للإضافة وسالباً للخصم:`,'10000');if(raw===null)return;const delta=Number(raw);if(!Number.isSafeInteger(delta)||delta===0){toast('اكتب مبلغاً صحيحاً.');return;}const note=prompt('سبب تعديل الرصيد (اختياري):','مكافأة من الإدارة')||'';try{await api(`/api/admin/users/${moneyBtn.dataset.money}/balance`,{method:'POST',body:JSON.stringify({delta,note})});toast('تم تعديل الرصيد وإرسال إشعار للاعب.');await loadAdminTab();}catch(err){toast(err.message);}return;}
     const messageBtn=e.target.closest('[data-message]');if(messageBtn){const title=prompt(`عنوان الرسالة إلى ${messageBtn.dataset.name}:`,'رسالة من إدارة عقار الرياض');if(title===null)return;const message=prompt('اكتب نص الرسالة:');if(!message)return;try{await api(`/api/admin/users/${messageBtn.dataset.message}/message`,{method:'POST',body:JSON.stringify({title,message})});toast('تم إرسال الرسالة للاعب.');}catch(err){toast(err.message);}return;}
     const block=e.target.closest('[data-block]');if(block){const blocked=block.dataset.blocked==='1';if(!confirm(blocked?'تأكيد حظر هذا اللاعب؟':'تأكيد فك الحظر؟'))return;try{await api(`/api/admin/users/${block.dataset.block}/block`,{method:'POST',body:JSON.stringify({blocked})});toast(blocked?'تم حظر اللاعب.':'تم فك الحظر.');await loadAdminTab();}catch(err){toast(err.message);}return;}
-    const tab=e.target.closest('[data-admin-tab]');if(tab){state.adminTab=tab.dataset.adminTab;await loadAdminTab();return;}
+    if(e.target.closest('#adminHelpBtn')){openModal('مركز مساعدة الإدارة',`
+      <div class="stack">
+        <div class="notice-box"><b>مرحباً بك في مركز المساعدة.</b><br>من هنا تعرف وظيفة أقسام لوحة الإدارة وتنتقل مباشرة إلى القسم المطلوب.</div>
+        <div class="metric"><b>مراجعة العقارات</b><span>من «طلبات جديدة» يمكنك نشر الإعلان أو رفضه. وتستطيع مراجعة المنشور والمباع والمخفي من التبويبات الأخرى.</span><div class="admin-help-actions"><button class="btn btn-outline btn-small" type="button" data-admin-help-tab="pending">فتح الطلبات الجديدة</button><button class="btn btn-outline btn-small" type="button" data-admin-help-tab="available">العقارات المنشورة</button></div></div>
+        <div class="metric"><b>مساعدة اللاعبين</b><span>ابحث باسم اللاعب أو Roblox ID. يمكنك إرسال رسالة، تعديل رصيده مع تسجيل السبب، أو حظره وفك الحظر عند الحاجة.</span><div class="admin-help-actions"><button class="btn btn-outline btn-small" type="button" data-admin-help-tab="users">إدارة اللاعبين</button></div></div>
+        <div class="metric"><b>المبيعات وسجل الرصيد</b><span>راجع عمليات البيع والشراء، وتحقق من سجل أي تعديل على أرصدة اللاعبين.</span><div class="admin-help-actions"><button class="btn btn-outline btn-small" type="button" data-admin-help-tab="transactions">عرض المبيعات</button><button class="btn btn-outline btn-small" type="button" data-admin-help-tab="logs">سجل الرصيد</button></div></div>
+        <div class="metric"><b>إرسال إعلان</b><span>استخدم «رسالة للجميع» لإرسال تنبيه عام للاعبين. اجعل العنوان والرسالة واضحين ومختصرين.</span><div class="admin-help-actions"><button class="btn btn-outline btn-small" type="button" data-admin-help-tab="broadcast">رسالة للجميع</button></div></div>
+        <div class="notice-box"><b>تنبيه أمني:</b> لا تشارك رمز الإدارة مع أحد، ولا تطلب كلمة مرور Roblox من أي لاعب. اضغط «قفل اللوحة» عند الانتهاء، خصوصاً على جهاز مشترك.</div>
+      </div>`);return;}
+    const helpNav=e.target.closest('[data-admin-help-tab]');if(helpNav){state.adminTab=helpNav.dataset.adminHelpTab;closeModal();$('[data-admin-tab]').forEach(button=>button.classList.toggle('active',button.dataset.adminTab===state.adminTab));await loadAdminTab();return;}
+    const tab=e.target.closest('[data-admin-tab]');if(tab){state.adminTab=tab.dataset.adminTab;$('[data-admin-tab]').forEach(button=>button.classList.toggle('active',button.dataset.adminTab===state.adminTab));await loadAdminTab();return;}
     if(e.target.closest('#adminLockBtn')){state.adminKey='';try{sessionStorage.removeItem('aqaar-admin-key');}catch(_){}renderAdminUnlock();return;}
     if(e.target.closest('[data-start-call]')){await startVoiceCall();return;}
     if(e.target.closest('[data-call-accept]')){await acceptVoiceCall();return;}
