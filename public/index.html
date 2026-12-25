@@ -907,7 +907,17 @@
   }
   function syncHeader(){
     const logged=!!state.me;$('#loginBtn').classList.toggle('hidden',logged);$('#loginBtn').disabled=!state.config.loginEnabled;$('#loginBtn').textContent=state.config.loginEnabled?'دخول':'الدخول غير مفعّل';$('#userMini').classList.toggle('hidden',!logged);$('#walletMini').classList.toggle('hidden',!logged);$('#bellBtn').classList.toggle('hidden',!logged);$('#adminNavButton')?.classList.add('hidden');$('#mobileAdminNavButton')?.classList.add('hidden');
-    if(logged){$('#miniName').textContent=state.me.display_name||state.me.username;$('#miniAvatar').src=state.me.avatar_url||'';$('#miniBalance').textContent=money(state.me.balance);}
+    if(logged){$('#miniName').textContent=state.me.display_name||state.me.username;$('#miniAvatar').src=state.me.avatar_url||'';$('#miniBalance').textContent=money(state.me.balance);if($('#accountBalance'))$('#accountBalance').textContent=money(state.me.balance);}
+  }
+  async function refreshBalance(){
+    if(!state.me||document.hidden)return;
+    try{
+      const result=await api('/api/me');
+      if(!result.user||String(result.user.roblox_id)!==String(state.me.roblox_id))return;
+      const changed=Number(result.user.balance)!==Number(state.me.balance);
+      state.me={...state.me,...result.user};
+      if(changed)syncHeader();
+    }catch(_){}
   }
   function card(item){
     const owner=item.owner_name||'لاعب عقار الرياض';
@@ -1233,7 +1243,7 @@
     if(!state.me){$('#accountContent').innerHTML='<div class="panel"><b>سجل دخولك أولاً</b><p class="muted">استخدم حساب عقار الرياض باسم مستخدم Roblox وكلمة مرور خاصة بالموقع.</p><button class="btn btn-gold" data-login>تسجيل الدخول</button></div>';return;}
     $('#accountContent').innerHTML='<div class="empty">جارٍ تحميل حسابك...</div>';
     try{const [mine,tx,profile]=await Promise.all([api('/api/listings?mine=1'),api('/api/transactions'),api('/api/profile/me')]);state.mine=mine.listings||[];state.transactions=tx.transactions||[];state.profile=profile.profile||{slug:state.me.username.toLowerCase(),bio:''};
-      $('#accountContent').innerHTML=`<div class="profile-grid"><div class="panel profile-card"><img class="profile-big" src="${esc(state.me.avatar_url||'')}" alt="صورة Roblox"><h2>${esc(state.me.display_name)}</h2><div class="handle">@${esc(state.me.username)} · ID: ${esc(state.me.roblox_id)}</div><div class="balance-card"><span>رصيدك الحالي</span><b>${money(state.me.balance)}</b><small>ريال عقار افتراضي</small></div><button class="btn btn-outline btn-small" style="margin-top:13px" data-page="notifications">مركز الإشعارات ♧</button><button class="btn btn-red btn-small" style="margin-top:8px" data-logout>تسجيل الخروج</button></div><div class="stack"><div class="panel"><div class="panel-title"><h2>ملفي العام</h2><span>رابط تعريف قابل للمشاركة</span></div><form id="profileForm" class="stack">
+      $('#accountContent').innerHTML=`<div class="profile-grid"><div class="panel profile-card"><img class="profile-big" src="${esc(state.me.avatar_url||'')}" alt="صورة Roblox"><h2>${esc(state.me.display_name)}</h2><div class="handle">@${esc(state.me.username)} · ID: ${esc(state.me.roblox_id)}</div><div class="balance-card"><span>رصيدك الحالي</span><b id="accountBalance">${money(state.me.balance)}</b><small>ريال عقار افتراضي · يتحدث تلقائياً</small></div><button class="btn btn-outline btn-small" style="margin-top:13px" data-page="notifications">مركز الإشعارات ♧</button><button class="btn btn-red btn-small" style="margin-top:8px" data-logout>تسجيل الخروج</button></div><div class="stack"><div class="panel"><div class="panel-title"><h2>ملفي العام</h2><span>رابط تعريف قابل للمشاركة</span></div><form id="profileForm" class="stack">
         <div class="field"><label for="profileSlug">رابط التعريف الخاص بك</label><input id="profileSlug" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required value="${esc(state.profile.slug)}"><p class="help">رابطك: ${esc(location.origin)}/?profile=${encodeURIComponent(state.profile.slug)}</p></div>
         <div class="field"><label for="profileBio">نبذة عنك</label><textarea id="profileBio" maxlength="300" rows="3" placeholder="اكتب تعريفاً بسيطاً عن نفسك...">${esc(state.profile.bio)}</textarea></div>
         <div class="profile-editor-section"><h3>🎨 تصميم صفحتك</h3><div class="profile-editor-grid">
@@ -2047,7 +2057,7 @@
     const buy=e.target.closest('[data-buy]');if(buy){if(!state.me){toast('سجل الدخول أولاً.');return;}if(!confirm('تأكيد شراء هذا العقار؟ سيتم خصم المبلغ من رصيدك الافتراضي.'))return;buy.disabled=true;try{const d=await api(`/api/listings/${buy.dataset.buy}/buy`,{method:'POST',body:'{}'});if(state.me&&Number.isFinite(Number(d.balance))){state.me.balance=Number(d.balance);syncHeader();}toast(d.message||'تم الشراء بنجاح.');closeModal();await refresh();await loadAccount();}catch(err){toast(err.message);}finally{buy.disabled=false;}return;}
     const ch=e.target.closest('[data-chip]');if(ch){state.filterType=ch.dataset.chip;$('#typeFilter').value=state.filterType;drawMarket();return;}
     const review=e.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/admin/listings/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({status:review.dataset.reviewStatus})});toast('تم تحديث حالة العقار وإرسال إشعار لصاحبه.');await loadAdminTab();}catch(err){toast(err.message);}return;}
-    const moneyBtn=e.target.closest('[data-money]');if(moneyBtn){const raw=prompt(`أدخل المبلغ للاعب ${moneyBtn.dataset.name}. استخدم موجباً للإضافة وسالباً للخصم:`,'10000');if(raw===null)return;const delta=Number(raw);if(!Number.isSafeInteger(delta)||delta===0){toast('اكتب مبلغاً صحيحاً.');return;}const note=prompt('سبب تعديل الرصيد (اختياري):','مكافأة من الإدارة')||'';try{await api(`/api/admin/users/${moneyBtn.dataset.money}/balance`,{method:'POST',body:JSON.stringify({delta,note})});toast('تم تعديل الرصيد وإرسال إشعار للاعب.');await loadAdminTab();}catch(err){toast(err.message);}return;}
+    const moneyBtn=e.target.closest('[data-money]');if(moneyBtn){const raw=prompt(`أدخل المبلغ للاعب ${moneyBtn.dataset.name}. استخدم موجباً للإضافة وسالباً للخصم:`,'10000');if(raw===null)return;const delta=Number(raw);if(!Number.isSafeInteger(delta)||delta===0){toast('اكتب مبلغاً صحيحاً.');return;}const note=prompt('سبب تعديل الرصيد (اختياري):','مكافأة من الإدارة')||'';try{const result=await api(`/api/admin/users/${moneyBtn.dataset.money}/balance`,{method:'POST',body:JSON.stringify({delta,note})});if(state.me&&String(state.me.roblox_id)===String(moneyBtn.dataset.money)&&Number.isFinite(Number(result.balance))){state.me.balance=Number(result.balance);syncHeader();}toast('تم تعديل الرصيد وإرسال إشعار للاعب.');await loadAdminTab();}catch(err){toast(err.message);}return;}
     const messageBtn=e.target.closest('[data-message]');if(messageBtn){const title=prompt(`عنوان الرسالة إلى ${messageBtn.dataset.name}:`,'رسالة من إدارة عقار الرياض');if(title===null)return;const message=prompt('اكتب نص الرسالة:');if(!message)return;try{await api(`/api/admin/users/${messageBtn.dataset.message}/message`,{method:'POST',body:JSON.stringify({title,message})});toast('تم إرسال الرسالة للاعب.');}catch(err){toast(err.message);}return;}
     const block=e.target.closest('[data-block]');if(block){const blocked=block.dataset.blocked==='1';if(!confirm(blocked?'تأكيد حظر هذا اللاعب؟':'تأكيد فك الحظر؟'))return;try{await api(`/api/admin/users/${block.dataset.block}/block`,{method:'POST',body:JSON.stringify({blocked})});toast(blocked?'تم حظر اللاعب.':'تم فك الحظر.');await loadAdminTab();}catch(err){toast(err.message);}return;}
     if(e.target.closest('#adminHelpBtn')){openModal('مركز مساعدة الإدارة',`
@@ -2317,7 +2327,11 @@
   }
 
   try{if(localStorage.getItem('aqaar-theme')==='light')document.body.classList.add('theme-light');}catch(_){}
-    $('#yearNow').textContent=new Date().getFullYear();loadMarketTools();bindPremiumEffects();setSlide(0);renderDailyAdventure();renderDailyFun();renderWeeklyChallenge();refresh().then(()=>{const params=new URLSearchParams(location.search),publicSlug=params.get('profile'),propertyId=params.get('property');if(publicSlug){state.profileSlug=publicSlug;go('public-profile');}else if(params.get('panel')==='staff')go('admin');else if(propertyId){go('market');detail(propertyId);}});
+    $('#yearNow').textContent=new Date().getFullYear();loadMarketTools();bindPremiumEffects();setSlide(0);renderDailyAdventure();renderDailyFun();renderWeeklyChallenge();
+    window.addEventListener('focus',()=>refreshBalance());
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBalance();});
+    setInterval(()=>refreshBalance(),12000);
+    refresh().then(()=>{const params=new URLSearchParams(location.search),publicSlug=params.get('profile'),propertyId=params.get('property');if(publicSlug){state.profileSlug=publicSlug;go('public-profile');}else if(params.get('panel')==='staff')go('admin');else if(propertyId){go('market');detail(propertyId);}});
   // Keep the visible balance and inbox in sync while the player is signed in.
   setInterval(async()=>{if(!state.me)return;try{const me=await api('/api/me');if(me.user){state.me=me.user;syncHeader();}}catch(_){}},30000);
   // Refresh published listings so new offers appear without a manual page reload.
