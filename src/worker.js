@@ -1789,7 +1789,8 @@ async function handleApi(request, env) {
     if (path === '/api/fifa/rooms' && method === 'POST') {
       const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM fifa_rooms WHERE host_id=? AND status IN ('waiting','playing')").bind(userId).first();
       if (Number(open?.n || 0) >= 3) return json({ error:'لديك 3 مباريات مفتوحة بالفعل. أغلق واحدة أولاً.' },429);
-      const code = randomToken(12).replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase();
+      const inviteAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), value => inviteAlphabet[value % inviteAlphabet.length]).join('');
       const initialState = {
         home:[{x:210,y:310,vx:0,vy:0,dx:1,dy:0},{x:330,y:205,vx:0,vy:0,dx:1,dy:0},{x:330,y:415,vx:0,vy:0,dx:1,dy:0}],
         away:[{x:790,y:310,vx:0,vy:0,dx:-1,dy:0},{x:670,y:205,vx:0,vy:0,dx:-1,dy:0},{x:670,y:415,vx:0,vy:0,dx:-1,dy:0}],
