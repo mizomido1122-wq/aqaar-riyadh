@@ -1,4 +1,4 @@
-const APP_VERSION = '2026.12.24-site-agent-v1';
+const APP_VERSION = '2026.12.25-football-arena-v1';
 const COOKIE_NAME = 'ar_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_IMAGE_BYTES = 900 * 1024;
@@ -1794,7 +1794,8 @@ async function handleApi(request, env) {
         home:[{x:210,y:310,vx:0,vy:0,dx:1,dy:0},{x:330,y:205,vx:0,vy:0,dx:1,dy:0},{x:330,y:415,vx:0,vy:0,dx:1,dy:0}],
         away:[{x:790,y:310,vx:0,vy:0,dx:-1,dy:0},{x:670,y:205,vx:0,vy:0,dx:-1,dy:0},{x:670,y:415,vx:0,vy:0,dx:-1,dy:0}],
         ball:{x:500,y:310,vx:0,vy:0,owner:null,ownerIndex:0},
-        score:{home:0,away:0},time:180,status:'playing',tick:0
+        score:{home:0,away:0},time:180,status:'playing',tick:0,
+        cooldownHome:0,cooldownAway:0,keeperHome:310,keeperAway:310,lastGoal:''
       };
       await env.DB.prepare('INSERT INTO fifa_rooms (code,host_id,state_json) VALUES (?,?,?)')
         .bind(code,userId,JSON.stringify(initialState)).run();
