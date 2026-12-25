@@ -2058,8 +2058,8 @@
         <div class="metric"><b>إرسال إعلان</b><span>استخدم «رسالة للجميع» لإرسال تنبيه عام للاعبين. اجعل العنوان والرسالة واضحين ومختصرين.</span><div class="admin-help-actions"><button class="btn btn-outline btn-small" type="button" data-admin-help-tab="broadcast">رسالة للجميع</button></div></div>
         <div class="notice-box"><b>تنبيه أمني:</b> لا تشارك رمز الإدارة مع أحد، ولا تطلب كلمة مرور Roblox من أي لاعب. اضغط «قفل اللوحة» عند الانتهاء، خصوصاً على جهاز مشترك.</div>
       </div>`);return;}
-    const helpNav=e.target.closest('[data-admin-help-tab]');if(helpNav){state.adminTab=helpNav.dataset.adminHelpTab;closeModal();$('[data-admin-tab]').forEach(button=>button.classList.toggle('active',button.dataset.adminTab===state.adminTab));await loadAdminTab();return;}
-    const tab=e.target.closest('[data-admin-tab]');if(tab){state.adminTab=tab.dataset.adminTab;$('[data-admin-tab]').forEach(button=>button.classList.toggle('active',button.dataset.adminTab===state.adminTab));await loadAdminTab();return;}
+    const helpNav=e.target.closest('[data-admin-help-tab]');if(helpNav){state.adminTab=helpNav.dataset.adminHelpTab;closeModal();document.querySelectorAll('[data-admin-tab]').forEach(button=>button.classList.toggle('active',button.dataset.adminTab===state.adminTab));await loadAdminTab();return;}
+    const tab=e.target.closest('[data-admin-tab]');if(tab){state.adminTab=tab.dataset.adminTab;document.querySelectorAll('[data-admin-tab]').forEach(button=>button.classList.toggle('active',button.dataset.adminTab===state.adminTab));await loadAdminTab();return;}
     if(e.target.closest('#adminLockBtn')){state.adminKey='';try{sessionStorage.removeItem('aqaar-admin-key');}catch(_){}renderAdminUnlock();return;}
     if(e.target.closest('[data-start-call]')){await startVoiceCall();return;}
     if(e.target.closest('[data-call-accept]')){await acceptVoiceCall();return;}
