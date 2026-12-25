@@ -755,6 +755,7 @@ async function ensureFifaSchema(env) {
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_fifa_rooms_waiting ON fifa_rooms(status,created_at DESC)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_fifa_rooms_players ON fifa_rooms(host_id,guest_id,status)').run();
   await env.DB.prepare("DELETE FROM fifa_rooms WHERE status<>'playing' AND created_at<datetime('now','-1 day')").run();
+  await env.DB.prepare("UPDATE fifa_rooms SET status='finished',updated_at=datetime('now') WHERE status='playing' AND updated_at<datetime('now','-10 minutes')").run();
   fifaSchemaReady = true;
 }
 
