@@ -276,6 +276,60 @@ async function ensurePurchaseSchema(env) {
     if (!String(error?.message || error).toLowerCase().includes('duplicate column name')) throw error;
   }
   await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_purchase_token ON transactions(purchase_token)').run();
+
+  // Repair legacy or incomplete transaction triggers. A trigger with the right
+  // name but an old body can otherwise record a sale without moving the money.
+  const found = await env.DB.prepare(
+    "SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('protect_transaction_before_insert','process_transaction_after_insert')"
+  ).all();
+  const definitions = new Map((found.results || []).map(row => [row.name, String(row.sql || '')]));
+  const beforeSql = definitions.get('protect_transaction_before_insert') || '';
+  const afterSql = definitions.get('process_transaction_after_insert') || '';
+  const beforeOk = /BEFORE INSERT ON transactions/i.test(beforeSql) &&
+    /balance/i.test(beforeSql) && /RAISE\s*\(ABORT/i.test(beforeSql);
+  const afterOk = /AFTER INSERT ON transactions/i.test(afterSql) &&
+    /balance\s*=\s*balance\s*-\s*NEW\.amount/i.test(afterSql) &&
+    /balance\s*=\s*balance\s*\+\s*NEW\.amount/i.test(afterSql) &&
+    /UPDATE listings/i.test(afterSql) && /INSERT INTO notifications/i.test(afterSql);
+
+  if (!beforeOk || !afterOk) {
+    await env.DB.batch([
+      env.DB.prepare('DROP TRIGGER IF EXISTS protect_transaction_before_insert'),
+      env.DB.prepare('DROP TRIGGER IF EXISTS process_transaction_after_insert'),
+      env.DB.prepare(`CREATE TRIGGER protect_transaction_before_insert
+        BEFORE INSERT ON transactions
+        BEGIN
+          SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM users WHERE roblox_id = NEW.buyer_id)
+            THEN RAISE(ABORT, 'BUYER_NOT_FOUND') END;
+          SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM listings WHERE id = NEW.listing_id AND status = 'available')
+            THEN RAISE(ABORT, 'LISTING_UNAVAILABLE') END;
+          SELECT CASE WHEN NEW.amount != (SELECT price FROM listings WHERE id = NEW.listing_id)
+            THEN RAISE(ABORT, 'PRICE_CHANGED') END;
+          SELECT CASE WHEN COALESCE((SELECT owner_id FROM listings WHERE id = NEW.listing_id), '') = NEW.buyer_id
+            THEN RAISE(ABORT, 'CANNOT_BUY_OWN') END;
+          SELECT CASE WHEN (SELECT balance FROM users WHERE roblox_id = NEW.buyer_id) < NEW.amount
+            THEN RAISE(ABORT, 'INSUFFICIENT_BALANCE') END;
+        END`),
+      env.DB.prepare(`CREATE TRIGGER process_transaction_after_insert
+        AFTER INSERT ON transactions
+        BEGIN
+          UPDATE users SET balance = balance - NEW.amount, updated_at = datetime('now')
+            WHERE roblox_id = NEW.buyer_id;
+          UPDATE users SET balance = balance + NEW.amount, updated_at = datetime('now')
+            WHERE roblox_id = NEW.seller_id AND NEW.seller_id IS NOT NULL;
+          UPDATE listings SET status = 'sold', sold_to = NEW.buyer_id, sold_at = datetime('now')
+            WHERE id = NEW.listing_id;
+          INSERT INTO notifications (roblox_id, kind, title, body)
+            SELECT owner_id, 'sale', 'تم بيع عقارك',
+              'تم شراء «' || title || '» بواسطة لاعب آخر. تمت إضافة قيمة البيع إلى رصيدك.'
+            FROM listings WHERE id = NEW.listing_id AND owner_id IS NOT NULL;
+          INSERT INTO notifications (roblox_id, kind, title, body)
+            SELECT NEW.buyer_id, 'purchase', 'تم شراء البيت بنجاح',
+              'أصبحت «' || title || '» ضمن عقاراتك. تم خصم قيمة الشراء من رصيدك.'
+            FROM listings WHERE id = NEW.listing_id;
+        END`)
+    ]);
+  }
   purchaseSchemaReady = true;
 }
 
