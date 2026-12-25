@@ -2274,12 +2274,25 @@
       return true;
     }catch(_){return false;}
   }
-  const nationalWelcomeButton=document.getElementById('nationalWelcome');
-  nationalWelcomeButton?.addEventListener('click',playNationalWelcome);
+  // The button is rendered after this script, so use delegation instead of
+  // querying it before it exists in the document.
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('#nationalWelcome');
+    if(!button)return;
+    if(!('speechSynthesis' in window)){
+      button.textContent='الصوت غير مدعوم في هذا المتصفح';
+      return;
+    }
+    playNationalWelcome();
+  });
   window.addEventListener('load',()=>{
-    const greet=()=>{if(!sessionStorage.getItem('aqaar-national-greeting')){playNationalWelcome();sessionStorage.setItem('aqaar-national-greeting','1');}};
-    setTimeout(greet,900);
-    if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>{};
+    try{
+      if(!sessionStorage.getItem('aqaar-national-greeting')){
+        // Browsers may block sound until the visitor interacts; the button remains available.
+        playNationalWelcome();
+        sessionStorage.setItem('aqaar-national-greeting','1');
+      }
+    }catch(_){}
   });
   let siteSoundEnabled = true;
   let siteAudioContext = null;
