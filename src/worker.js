@@ -5,6 +5,8 @@ const MAX_IMAGE_BYTES = 900 * 1024;
 const MAX_PROFILE_AUDIO_BYTES = 1800000;
 // SHA-256 digest of the high-entropy admin key. The raw key is never stored in source.
 const ADMIN_PANEL_KEY_SHA256 = 'KjR1onoeSSJmX053EW5a-qONUSnzYV2r_sJL07ixXPQ';
+// Hash of the private AI reward phrase. The phrase itself is never sent to the browser or AI model.
+const AI_SECRET_REWARD_CODE_SHA256 = '__WohfZVt0unFt-oHvatg1acBN-dQ4Ssonctg7Qp4EA';
 let chatSchemaReady = false;
 let purchaseSchemaReady = false;
 let recoverySchemaReady = false;
@@ -689,6 +691,13 @@ async function ensureAiSchema(env) {
     FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
   )`).run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_ai_usage_user_time ON ai_usage(roblox_id,created_at DESC)').run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ai_secret_rewards (
+    roblox_id TEXT PRIMARY KEY,
+    claim_token TEXT NOT NULL UNIQUE,
+    reward INTEGER NOT NULL DEFAULT 100000,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY(roblox_id) REFERENCES users(roblox_id) ON DELETE CASCADE
+  )`).run();
   aiSchemaReady = true;
 }
 
@@ -1686,12 +1695,34 @@ async function handleApi(request, env) {
   // AI site agent: plan actions from a strict allowlist, then execute only validated operations.
   if (path === '/api/ai/command' && method === 'POST') {
     const auth = await requireUser(request,env); if (auth.error) return auth.error;
-    if (!env.AI || typeof env.AI.run !== 'function') return json({error:'مساعد الذكاء الاصطناعي غير مفعّل على الخادم.'},503);
     await ensureAiSchema(env);
     await ensureCommunitySchema(env);
     const body = await readJson(request);
     const question = cleanText(body.message,1500);
     if (question.length<2) return json({error:'اكتب الأمر الذي تريد تنفيذه.'},400);
+
+    // Secret reward: exact phrase only, verified on the server, one claim per Roblox account.
+    const rewardInput = question.replace(/^(?:كلمة\s*السر|الرمز)\s*[:：-]?\s*/,'')
+      .toLowerCase().replace(/[\sـ\u064B-\u065F\u0670]/g,'');
+    if (await sha256(rewardInput) === AI_SECRET_REWARD_CODE_SHA256) {
+      const claimToken = randomToken(18);
+      const reward = 100000;
+      const results = await env.DB.batch([
+        env.DB.prepare('INSERT OR IGNORE INTO ai_secret_rewards (roblox_id,claim_token,reward) VALUES (?,?,?)')
+          .bind(auth.user.roblox_id,claimToken,reward),
+        env.DB.prepare('UPDATE users SET balance=balance+?,updated_at=datetime(\'now\') WHERE roblox_id=? AND EXISTS (SELECT 1 FROM ai_secret_rewards WHERE roblox_id=? AND claim_token=?)')
+          .bind(reward,auth.user.roblox_id,auth.user.roblox_id,claimToken),
+        env.DB.prepare('INSERT INTO notifications (roblox_id,kind,title,body) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM ai_secret_rewards WHERE roblox_id=? AND claim_token=?)')
+          .bind(auth.user.roblox_id,'money','مكافأة سرية من المساعد','أضيفت 100,000 ريال عقار افتراضي إلى رصيدك.',auth.user.roblox_id,claimToken)
+      ]);
+      if (Number(results?.[0]?.meta?.changes || 0) !== 1) {
+        return json({mode:'reply',claimed:false,message:'هذه المكافأة السرية استلمتها من قبل. لا يمكن استلامها أكثر من مرة.'});
+      }
+      const updated = await env.DB.prepare('SELECT balance FROM users WHERE roblox_id=?').bind(auth.user.roblox_id).first();
+      return json({mode:'reward',claimed:true,reward,balance:Number(updated?.balance || 0),message:'🎉 اكتشفت المكافأة السرية! تمت إضافة 100,000 ريال عقار افتراضي إلى رصيدك.'});
+    }
+
+    if (!env.AI || typeof env.AI.run !== 'function') return json({error:'مساعد الذكاء الاصطناعي غير مفعّل على الخادم.'},503);
     const usage = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_usage WHERE roblox_id=? AND created_at>=datetime('now','-1 hour')").bind(auth.user.roblox_id).first();
     if (Number(usage?.n||0)>=20) return json({error:'وصلت إلى حد 20 طلباً في الساعة. حاول لاحقاً.'},429);
     const [listingRows,groupRows,serverRows] = await Promise.all([
