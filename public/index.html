@@ -2254,6 +2254,33 @@
   document.addEventListener('click',async e=>{if(e.target.id==='adminUserSearchBtn'){await searchUsers($('#adminUserSearch').value.trim());}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 
+  // Saudi welcome greeting: try once on entry; browsers may require a user gesture.
+  function playNationalWelcome(){
+    if(!('speechSynthesis' in window)) return false;
+    try{
+      window.speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance('عزك يا وطن');
+      utterance.lang='ar-SA';
+      utterance.rate=.88;
+      utterance.pitch=.88;
+      utterance.volume=1;
+      const voices=window.speechSynthesis.getVoices();
+      const arabicVoice=voices.find(v=>/^ar-SA/i.test(v.lang))||voices.find(v=>/^ar/i.test(v.lang));
+      if(arabicVoice)utterance.voice=arabicVoice;
+      utterance.onstart=()=>{const b=document.getElementById('nationalWelcome');if(b)b.textContent='♫ عزك يا وطن';};
+      utterance.onend=()=>{const b=document.getElementById('nationalWelcome');if(b)b.textContent='↻ أعد الترحيب الصوتي';};
+      utterance.onerror=()=>{const b=document.getElementById('nationalWelcome');if(b)b.textContent='اضغط لسماع: عزك يا وطن';};
+      window.speechSynthesis.speak(utterance);
+      return true;
+    }catch(_){return false;}
+  }
+  const nationalWelcomeButton=document.getElementById('nationalWelcome');
+  nationalWelcomeButton?.addEventListener('click',playNationalWelcome);
+  window.addEventListener('load',()=>{
+    const greet=()=>{if(!sessionStorage.getItem('aqaar-national-greeting')){playNationalWelcome();sessionStorage.setItem('aqaar-national-greeting','1');}};
+    setTimeout(greet,900);
+    if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>{};
+  });
   let siteSoundEnabled = true;
   let siteAudioContext = null;
   try { siteSoundEnabled = localStorage.getItem('aqaar-ui-sound') !== 'off'; } catch (_) {}
@@ -2359,6 +2386,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-inst
 aqaarUpdateInstallButtons();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
 </script>
+<button id="nationalWelcome" type="button" style="position:fixed;z-index:10050;bottom:18px;left:18px;border:1px solid rgba(220,190,110,.65);border-radius:999px;padding:11px 16px;background:#102b22;color:#f4e6bd;font:600 14px system-ui;box-shadow:0 8px 24px #0004;cursor:pointer">♫ عزك يا وطن</button>
 <button id="ambientMusicToggle" type="button" aria-pressed="false">♫ موسيقى هادئة</button>
 <script src="/fifa.js?v=4" defer></script>
 </body>
