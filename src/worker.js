@@ -2354,6 +2354,58 @@ async function handleApi(request, env) {
       ]);
       return json({ stats: { users: users.n, pending: pending.n, available: available.n, sold: sold.n, money: money.n, transactions: tx.n } });
     }
+
+    const missingPhotoCondition = "(COALESCE(TRIM(l.photo_key), '') = '' OR NOT EXISTS (" +
+      "SELECT 1 FROM property_images pi WHERE pi.photo_key = l.photo_key " +
+      "AND pi.image_data IS NOT NULL AND length(pi.image_data) > 0 " +
+      "AND pi.content_type IN ('image/jpeg','image/png','image/webp')))";
+
+    if (path === '/api/admin/listings/missing-images' && method === 'GET') {
+      const [total, rows] = await Promise.all([
+        env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM listings l " +
+          "WHERE l.status IN ('pending','available','rejected') AND " + missingPhotoCondition
+        ).first(),
+        env.DB.prepare(
+          "SELECT l.id,l.title,l.status,l.photo_key,l.created_at," +
+          "u.display_name AS owner_name,u.username AS owner_username " +
+          "FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id " +
+          "WHERE l.status IN ('pending','available','rejected') AND " + missingPhotoCondition +
+          " ORDER BY l.id DESC LIMIT 40"
+        ).all()
+      ]);
+      return json({
+        count: Number(total?.total || 0),
+        listings: rows.results || [],
+        sampleLimit: 40,
+        note: 'تم استثناء العقارات المباعة والمخفية وسجل الصور الصالح.'
+      });
+    }
+
+    if (path === '/api/admin/listings/cleanup-missing-images' && method === 'POST') {
+      const before = await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM listings l " +
+        "WHERE l.status IN ('pending','available','rejected') AND " + missingPhotoCondition
+      ).first();
+      const changed = await env.DB.prepare(
+        "UPDATE listings SET status='removed' " +
+        "WHERE status IN ('pending','available','rejected') " +
+        "AND (COALESCE(TRIM(photo_key), '') = '' OR NOT EXISTS (" +
+        "SELECT 1 FROM property_images pi WHERE pi.photo_key = listings.photo_key " +
+        "AND pi.image_data IS NOT NULL AND length(pi.image_data) > 0 " +
+        "AND pi.content_type IN ('image/jpeg','image/png','image/webp')))"
+      ).run();
+      const removed = Number(changed?.meta?.changes || 0);
+      return json({
+        ok: true,
+        removed,
+        scanned: Number(before?.total || 0),
+        message: removed
+          ? 'تم إخفاء العقارات التي لا تحتوي على صور صالحة. يمكنك استرجاع أي عقار من تبويب «مخفية».'
+          : 'لا توجد عقارات تحتاج إلى إزالة.'
+      });
+    }
+
     if (path === '/api/admin/listings' && method === 'GET') {
       const status = cleanText(url.searchParams.get('status') || 'pending', 20);
       const allowed = ['pending','available','sold','rejected','removed'];
