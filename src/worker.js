@@ -1420,13 +1420,22 @@ async function handleApi(request, env) {
       ).bind(auth.user.roblox_id).all();
     } else {
       // Publish listings that were waiting for manual review in the previous version.
-      await env.DB.prepare("UPDATE listings SET status='available' WHERE status='pending'").run();
+      await env.DB.prepare(
+        "UPDATE listings SET status='available' WHERE status='pending' " +
+        "AND EXISTS (SELECT 1 FROM property_images pi WHERE pi.photo_key=listings.photo_key " +
+        "AND pi.image_data IS NOT NULL AND length(pi.image_data)>0 " +
+        "AND pi.content_type IN ('image/jpeg','image/png','image/webp'))"
+      ).run();
       rows = await env.DB.prepare(
         `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar,
            (SELECT COUNT(*) FROM listing_reviews r WHERE r.listing_id=l.id) AS review_count,
            (SELECT COALESCE(ROUND(AVG(r.rating),1),0) FROM listing_reviews r WHERE r.listing_id=l.id) AS average_rating
          FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
-         WHERE l.status='available' ORDER BY l.created_at DESC LIMIT 100`
+         WHERE l.status='available' AND EXISTS (
+           SELECT 1 FROM property_images pi WHERE pi.photo_key=l.photo_key
+             AND pi.image_data IS NOT NULL AND length(pi.image_data)>0
+             AND pi.content_type IN ('image/jpeg','image/png','image/webp')
+         ) ORDER BY l.created_at DESC LIMIT 100`
       ).all();
     }
     return json({ listings: rows.results || [] });
