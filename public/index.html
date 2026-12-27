@@ -1977,7 +1977,7 @@
           if(state.adminTab==='removed')return `<button class="btn btn-green btn-small" data-review="${x.id}" data-review-status="available">إعادة نشر</button>`;
           return '<span class="muted">اكتملت عملية البيع.</span>';
         };
-        box.innerHTML=`<div class="panel-title"><h2>${({pending:'طلبات جديدة',available:'العقارات المنشورة',sold:'العقارات المباعة',rejected:'العقارات المرفوضة',removed:'العقارات المخفية'})[state.adminTab]}</h2><span>${d.listings.length} عقار</span></div><div class="stack">${d.listings.length?d.listings.map(x=>`<div class="notification"><img src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="" style="width:88px;height:75px;object-fit:cover;border-radius:12px"><div style="flex:1"><b>${esc(x.title)}</b><p>${esc(x.owner_name||x.owner_username)} · @${esc(x.owner_username||'')} · ${esc(x.district)} · ${money(x.price)} ريال</p><span class="status ${esc(x.status)}">${statusLabel(x.status)}</span><div class="admin-actions" style="margin-top:8px">${actionsFor(x)} </div></div></div>`).join(''):'<div class="empty">لا توجد عقارات في هذا القسم.</div>'}</div>`;
+        box.innerHTML=`<div class="panel-title"><h2>${({pending:'طلبات جديدة',available:'العقارات المنشورة',sold:'العقارات المباعة',rejected:'العقارات المرفوضة',removed:'العقارات المخفية'})[state.adminTab]}</h2><span>${d.listings.length} عقار</span><button class="btn btn-red btn-small" data-cleanup-no-image>حذف العقارات بلا صور</button></div><div class="stack">${d.listings.length?d.listings.map(x=>`<div class="notification"><img src="${esc(imgUrl(x.photo_key))}" onerror="this.src='/assets/cover.png'" alt="" style="width:88px;height:75px;object-fit:cover;border-radius:12px"><div style="flex:1"><b>${esc(x.title)}</b><p>${esc(x.owner_name||x.owner_username)} · @${esc(x.owner_username||'')} · ${esc(x.district)} · ${money(x.price)} ريال</p><span class="status ${esc(x.status)}">${statusLabel(x.status)}</span><div class="admin-actions" style="margin-top:8px">${actionsFor(x)} </div></div></div>`).join(''):'<div class="empty">لا توجد عقارات في هذا القسم.</div>'}</div>`;
       }else if(state.adminTab==='users'){
         box.innerHTML=`<div class="panel-title"><h2>إدارة اللاعبين</h2><span>بحث، أرصدة، رسائل، حظر</span></div><div class="searchbar" style="grid-template-columns:1fr auto;margin-top:0"><input id="adminUserSearch" placeholder="اسم اللاعب أو Roblox ID"><button id="adminUserSearchBtn" class="btn btn-gold">بحث</button></div><div id="adminUsersTable" class="table-wrap"></div>`;
         await searchUsers('');
@@ -2130,6 +2130,24 @@
     const dt=e.target.closest('[data-detail]');if(dt){detail(dt.dataset.detail);return;}
     const buy=e.target.closest('[data-buy]');if(buy){if(!state.me){toast('سجل الدخول أولاً.');return;}if(!confirm('تأكيد شراء هذا العقار؟ سيتم خصم المبلغ من رصيدك الافتراضي.'))return;buy.disabled=true;try{const d=await api(`/api/listings/${buy.dataset.buy}/buy`,{method:'POST',body:'{}'});if(state.me&&Number.isFinite(Number(d.balance))){state.me.balance=Number(d.balance);syncHeader();}toast(d.message||'تم الشراء بنجاح.');closeModal();await refresh();await loadAccount();}catch(err){toast(err.message);}finally{buy.disabled=false;}return;}
     const ch=e.target.closest('[data-chip]');if(ch){state.filterType=ch.dataset.chip;$('#typeFilter').value=state.filterType;drawMarket();return;}
+    const cleanup=e.target.closest('[data-cleanup-no-image]');if(cleanup){
+      const label=cleanup.textContent;cleanup.disabled=true;cleanup.textContent='جارٍ الفحص...';
+      try{
+        const scan=await api('/api/admin/listings/missing-images');
+        if(!scan.count){toast('ما فيه عقارات بدون صور صالحة.');return;}
+        const examples=(scan.listings||[]).slice(0,8).map(x=>'• '+x.title+' (#'+x.id+')').join('\n');
+        const suffix=scan.count>(scan.listings||[]).length?'\n… وهناك سجلات أخرى.':'';
+        const message='تم العثور على '+scan.count+' عقار بلا صورة صالحة.\n\n'+examples+suffix+
+          '\n\nسيتم نقلها إلى تبويب «مخفية» من السوق. العقارات المباعة مستثناة، ويمكن استرجاع المخفي منها لاحقاً. هل تنفذ؟';
+        if(!confirm(message))return;
+        cleanup.textContent='جارٍ التنظيف...';
+        const result=await api('/api/admin/listings/cleanup-missing-images',{method:'POST',body:'{}'});
+        toast('تم إخفاء '+Number(result.removed||0)+' عقار بلا صور. افتح تبويب «مخفية» لاسترجاع أي سجل.');
+        await loadAdminTab();
+      }catch(err){toast(err.message);}
+      finally{cleanup.disabled=false;cleanup.textContent=label;}
+      return;
+    }
     const review=e.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/admin/listings/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({status:review.dataset.reviewStatus})});toast('تم تحديث حالة العقار وإرسال إشعار لصاحبه.');await loadAdminTab();}catch(err){toast(err.message);}return;}
     const moneyBtn=e.target.closest('[data-money]');if(moneyBtn){const raw=prompt(`أدخل المبلغ للاعب ${moneyBtn.dataset.name}. استخدم موجباً للإضافة وسالباً للخصم:`,'10000');if(raw===null)return;const delta=Number(raw);if(!Number.isSafeInteger(delta)||delta===0){toast('اكتب مبلغاً صحيحاً.');return;}const note=prompt('سبب تعديل الرصيد (اختياري):','مكافأة من الإدارة')||'';try{const result=await api(`/api/admin/users/${moneyBtn.dataset.money}/balance`,{method:'POST',body:JSON.stringify({delta,note})});if(state.me&&String(state.me.roblox_id)===String(moneyBtn.dataset.money)&&Number.isFinite(Number(result.balance))){state.me.balance=Number(result.balance);syncHeader();}toast('تم تعديل الرصيد وإرسال إشعار للاعب.');await loadAdminTab();}catch(err){toast(err.message);}return;}
     const messageBtn=e.target.closest('[data-message]');if(messageBtn){const title=prompt(`عنوان الرسالة إلى ${messageBtn.dataset.name}:`,'رسالة من إدارة عقار الرياض');if(title===null)return;const message=prompt('اكتب نص الرسالة:');if(!message)return;try{await api(`/api/admin/users/${messageBtn.dataset.message}/message`,{method:'POST',body:JSON.stringify({title,message})});toast('تم إرسال الرسالة للاعب.');}catch(err){toast(err.message);}return;}
