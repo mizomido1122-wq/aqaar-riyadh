@@ -1420,22 +1420,13 @@ async function handleApi(request, env) {
       ).bind(auth.user.roblox_id).all();
     } else {
       // Publish listings that were waiting for manual review in the previous version.
-      await env.DB.prepare(
-        "UPDATE listings SET status='available' WHERE status='pending' " +
-        "AND EXISTS (SELECT 1 FROM property_images pi WHERE pi.photo_key=listings.photo_key " +
-        "AND pi.image_data IS NOT NULL AND length(pi.image_data)>0 " +
-        "AND pi.content_type IN ('image/jpeg','image/png','image/webp'))"
-      ).run();
+      await env.DB.prepare("UPDATE listings SET status='available' WHERE status='pending'").run();
       rows = await env.DB.prepare(
         `SELECT l.*, u.display_name AS owner_name, u.username AS owner_username, u.avatar_url AS owner_avatar,
            (SELECT COUNT(*) FROM listing_reviews r WHERE r.listing_id=l.id) AS review_count,
            (SELECT COALESCE(ROUND(AVG(r.rating),1),0) FROM listing_reviews r WHERE r.listing_id=l.id) AS average_rating
          FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id
-         WHERE l.status='available' AND EXISTS (
-           SELECT 1 FROM property_images pi WHERE pi.photo_key=l.photo_key
-             AND pi.image_data IS NOT NULL AND length(pi.image_data)>0
-             AND pi.content_type IN ('image/jpeg','image/png','image/webp')
-         ) ORDER BY l.created_at DESC LIMIT 100`
+         WHERE l.status='available' ORDER BY l.created_at DESC LIMIT 100`
       ).all();
     }
     return json({ listings: rows.results || [] });
@@ -2362,57 +2353,6 @@ async function handleApi(request, env) {
         env.DB.prepare('SELECT COUNT(*) AS n FROM transactions').first()
       ]);
       return json({ stats: { users: users.n, pending: pending.n, available: available.n, sold: sold.n, money: money.n, transactions: tx.n } });
-    }
-
-    const missingPhotoCondition = "(COALESCE(TRIM(l.photo_key), '') = '' OR NOT EXISTS (" +
-      "SELECT 1 FROM property_images pi WHERE pi.photo_key = l.photo_key " +
-      "AND pi.image_data IS NOT NULL AND length(pi.image_data) > 0 " +
-      "AND pi.content_type IN ('image/jpeg','image/png','image/webp')))";
-
-    if (path === '/api/admin/listings/missing-images' && method === 'GET') {
-      const [total, rows] = await Promise.all([
-        env.DB.prepare(
-          "SELECT COUNT(*) AS total FROM listings l " +
-          "WHERE l.status IN ('pending','available','rejected') AND " + missingPhotoCondition
-        ).first(),
-        env.DB.prepare(
-          "SELECT l.id,l.title,l.status,l.photo_key,l.created_at," +
-          "u.display_name AS owner_name,u.username AS owner_username " +
-          "FROM listings l LEFT JOIN users u ON u.roblox_id=l.owner_id " +
-          "WHERE l.status IN ('pending','available','rejected') AND " + missingPhotoCondition +
-          " ORDER BY l.id DESC LIMIT 40"
-        ).all()
-      ]);
-      return json({
-        count: Number(total?.total || 0),
-        listings: rows.results || [],
-        sampleLimit: 40,
-        note: 'تم استثناء العقارات المباعة والمخفية وسجل الصور الصالح.'
-      });
-    }
-
-    if (path === '/api/admin/listings/cleanup-missing-images' && method === 'POST') {
-      const before = await env.DB.prepare(
-        "SELECT COUNT(*) AS total FROM listings l " +
-        "WHERE l.status IN ('pending','available','rejected') AND " + missingPhotoCondition
-      ).first();
-      const changed = await env.DB.prepare(
-        "UPDATE listings SET status='removed' " +
-        "WHERE status IN ('pending','available','rejected') " +
-        "AND (COALESCE(TRIM(photo_key), '') = '' OR NOT EXISTS (" +
-        "SELECT 1 FROM property_images pi WHERE pi.photo_key = listings.photo_key " +
-        "AND pi.image_data IS NOT NULL AND length(pi.image_data) > 0 " +
-        "AND pi.content_type IN ('image/jpeg','image/png','image/webp')))"
-      ).run();
-      const removed = Number(changed?.meta?.changes || 0);
-      return json({
-        ok: true,
-        removed,
-        scanned: Number(before?.total || 0),
-        message: removed
-          ? 'تم إخفاء العقارات التي لا تحتوي على صور صالحة. يمكنك استرجاع أي عقار من تبويب «مخفية».'
-          : 'لا توجد عقارات تحتاج إلى إزالة.'
-      });
     }
 
     if (path === '/api/admin/listings' && method === 'GET') {
